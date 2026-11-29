@@ -5,6 +5,7 @@
 //   node init.mjs --check [--target DIR]                       exit 1 if generated files are out of date (CI); writes nothing
 //   node init.mjs --strict                                     treat warnings (unknown config key, unmatched stack/domain) as errors; writes nothing
 //   node init.mjs --force                                      overwrite files you edited by hand (a backup is made)
+//   node init.mjs --agents claude,codex                        pick the agent folders (claude, antigravity, codex); asked once on a terminal, then saved as `agents:`
 //   node init.mjs --scaffold [--target DIR]                    write a draft project.config.yml from detected stack
 import fs from 'node:fs';
 import crypto from 'node:crypto';
@@ -36,6 +37,7 @@ const CHECK = has('--check');
 const FORCE = has('--force');
 const STRICT = has('--strict');
 const DRY = has('--dry-run') || CHECK;
+const AGENTS_FLAG = has('--agents') ? opt('--agents', '') : undefined;
 
 import { parseYaml } from './lib/yaml.mjs';
 import { render, missing, truthy } from './lib/render.mjs';
@@ -43,6 +45,7 @@ import { scaffold } from './lib/scaffold.mjs';
 import { commandProblems, dockerProblems } from './lib/validate.mjs';
 import { routingProblems } from './lib/routing-tasks.mjs';
 import { focusSkills, shipsWithSkill } from './lib/routing.mjs';
+import { AGENT_TARGETS, parseAgents, parseAnswer, effectiveAgents, MENU } from './lib/agents.mjs';
 import { convertRuleToAntigravity, convertAgentToAntigravity, buildAntigravityHooksJson } from './lib/antigravity.mjs';
 
 // ---------------------------------------------------------------- context
@@ -317,6 +320,7 @@ function main() {
   if (cfg.type && !TYPES.includes(cfg.type)) errors.push(`type must be ${TYPES.join(' | ')} (got "${cfg.type}")`);
   if (cfg.model_profile !== undefined && !Object.keys(MODEL_PROFILES).includes(String(cfg.model_profile))) errors.push(`model_profile must be ${Object.keys(MODEL_PROFILES).join(' | ')} (got "${cfg.model_profile}")`);
   for (const [k, ok] of [['secrets_access', ['ask', 'deny']], ['protected_push', ['ask', 'block']]]) if (cfg[k] !== undefined && cfg[k] !== '' && !ok.includes(String(cfg[k]).toLowerCase())) errors.push(`${k} must be ${ok.join(' | ')} (got "${cfg[k]}")`);
+  if (cfg.agents !== undefined && cfg.agents !== '') { const pa = parseAgents(cfg.agents); if (pa.bad.length || !pa.list.length) errors.push(`agents must be a list of ${AGENT_TARGETS.join(' | ')} (got "${pa.bad.join(', ') || cfg.agents}")`); }
   for (const k of ['mcp_allow', 'mcp_deny']) for (const n of toArr(cfg[k])) if (!/^[\w.-]+$/.test(String(n))) errors.push(`${k}: "${n}" is not a valid MCP server name (letters, digits, _ . -)`);
   for (const k of ['token_budget', 'big_file_kb', 'context_nudge_kb']) if (cfg[k] !== undefined && cfg[k] !== '' && !(Number.isFinite(Number(cfg[k])) && Number(cfg[k]) >= 0)) errors.push(`${k} must be a number >= 0 (got "${cfg[k]}")`);
   if (cfg.packages !== undefined && cfg.packages !== '' && (typeof cfg.packages !== 'object' || Array.isArray(cfg.packages))) errors.push('packages must be a map of name -> {path, stack, ...} (see project.config.example.yml)');
@@ -335,10 +339,12 @@ function main() {
   errors.push(...commandProblems('test_command', cfg.test_command), ...commandProblems('format_command', cfg.format_command), ...dockerProblems(cfg.docker), ...routingProblems(cfg.model_routing));
   if (errors.length) { console.error('✖ Config problems:\n' + errors.map((e) => '  - ' + e).join('\n')); process.exit(1); }
 
+  const agents = effectiveAgents(cfg, AGENTS_FLAG);
   const unknownKeys = warnUnknownKeys(cfg);
   try { prevHashes = JSON.parse(fs.readFileSync(path.join(TARGET, HASH_FILE), 'utf8')); } catch { prevHashes = {}; }
   const ctx = buildContext(cfg);
-  console.log(`${DRY ? '[dry-run] ' : ''}Generating for "${cfg.name}" → ${TARGET}`);
+  console.log(`${DRY ? '[dry-run] ' : ''}Generating for "${cfg.name}" → ${TARGET} (agents: ${agents.join(', ')})`);
+  if (!agents.includes('claude')) console.log('  Note: .claude/ is still written; it is the shared source the other agents\' folders are built from.');
 
   // 1. core (generic, always overwritten from the template)
   // skills_mode: focused (default) installs only the skills routed for this type/stack; all installs every skill.
@@ -493,7 +499,7 @@ function main() {
   };
 
   if (!DRY) {
-    if (cfg.agents_mirror !== false) {
+    if (agents.includes('antigravity') && cfg.agents_mirror !== false) {
       linkDir('.agents', 'skills');
       syncAntigravityDir('rules', (_, text) => convertRuleToAntigravity(text));
       syncAntigravityDir('agents', (name, text) => convertAgentToAntigravity(name, text));
@@ -505,7 +511,7 @@ function main() {
         try { fs.unlinkSync(agyHooksPath); } catch { /* ignore */ }
       }
     }
-    if (cfg.codex_mirror !== false) {
+    if (agents.includes('codex') && cfg.codex_mirror !== false) {
       for (const n of ['rules', 'skills', 'agents']) linkDir('.codex', n);
     }
   }
@@ -513,8 +519,8 @@ function main() {
   // 3b. keep derived/backup folders out of git (mirrors are recreated by init from the committed config)
   if (!DRY) {
     const want = ['/.claude/.init-backup/'];
-    if (cfg.agents_mirror !== false) want.push('/.agents/rules', '/.agents/skills', '/.agents/agents', '/.agents/hooks.json');
-    if (cfg.codex_mirror !== false) want.push('/.codex/rules', '/.codex/skills', '/.codex/agents');
+    if (agents.includes('antigravity') && cfg.agents_mirror !== false) want.push('/.agents/rules', '/.agents/skills', '/.agents/agents', '/.agents/hooks.json');
+    if (agents.includes('codex') && cfg.codex_mirror !== false) want.push('/.codex/rules', '/.codex/skills', '/.codex/agents');
     const gi = path.join(TARGET, '.gitignore');
     const cur = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
     const add = want.filter((w) => !cur.split(/\r?\n/).some((l) => l.trim() === w));
@@ -717,4 +723,26 @@ function main() {
   console.log('✔ Done. Checks passed (no placeholders left, no forbidden terms).');
 }
 
-if (has('--scaffold')) scaffold({ target: TARGET, dry: DRY, here: HERE }); else main();
+// Ask once which agents the project uses and remember the answer in the config (later runs, --check and CI never ask).
+async function askAgents() {
+  if (AGENTS_FLAG !== undefined || DRY || STRICT || !process.stdin.isTTY || !process.stdout.isTTY || !fs.existsSync(CONFIG)) return;
+  let text = fs.readFileSync(CONFIG, 'utf8');
+  let cur; try { cur = parseYaml(text); } catch { return; }
+  if (cur.agents !== undefined) return;
+  const { createInterface } = await import('node:readline/promises');
+  const rl = createInterface({ input: process.stdin, output: process.stdout });
+  let list = [];
+  try {
+    for (let tries = 0; tries < 3 && !list.length; tries++) {
+      const a = parseAnswer(await rl.question(`${MENU}\nChoose (e.g. 1 or 1,3; Enter = all): `) || 'all');
+      if (a.bad.length) console.log(`  Unknown: ${a.bad.join(', ')}`); else list = a.list;
+    }
+  } finally { rl.close(); }
+  if (!list.length) list = [...AGENT_TARGETS];
+  text += `${text.endsWith('\n') ? '' : '\n'}agents: [${list.join(', ')}]   # which agent folders init generates: claude (.claude/), antigravity (.agents/), codex (.codex/)\n`;
+  fs.writeFileSync(CONFIG, text);
+  console.log(`Saved agents: [${list.join(', ')}] to ${path.basename(CONFIG)}.\n`);
+}
+
+if (has('--scaffold')) scaffold({ target: TARGET, dry: DRY, here: HERE });
+else { await askAgents(); main(); }

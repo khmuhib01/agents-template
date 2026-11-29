@@ -80,6 +80,7 @@ node install-global.mjs --codex    # or pick: --claude --codex --antigravity, or
 |---|---|
 | `AGENTS.md` | Codex, Antigravity and other agents that read it |
 | `CLAUDE.md`, `.claude/` | Claude Code (the real files) |
+| `agents:` key | Which agent folders are generated: `claude`, `antigravity`, `codex`. `init` asks once on a terminal (or pass `--agents claude,codex`) and saves the answer in `project.config.yml`; CI and re-runs never ask. Absent = all three. `.claude/` is still written as the shared source |
 | `.agents/{rules,skills,agents,hooks.json}` | Antigravity/Gemini native mirror: `skills` linked to `.claude/skills`, `rules`/`agents`/`hooks.json` converted from `.claude/` (`agents_mirror: false` disables) |
 | `.codex/{rules,skills,agents}` | Links to `.claude/` for Codex (`codex_mirror: false` disables) |
 | `.claude/hooks/` | Enforcing hooks for Claude Code and Antigravity (see Hooks below; `hooks: false` disables) |
@@ -104,7 +105,7 @@ The links are git-ignored and recreated by every init run (junctions on Windows,
 
 ## Config keys
 
-`name`, `description`, `url`, `type` (web/api/mobile/fullstack/cli/library/other), `stack`, `package_manager`, `run_in_docker` + `docker.{dir,service}`, `test_command`, `branches.{working,integration,production}`, `deploy.{mode,scope,target,needs_approval}`, `commit_attribution`, `docs_language`, `docs_files`, `layout`, `local_only`, `notes`, `forbid`, `agents_mirror`, `codex_mirror` (both default on; see above), `hooks` (default true), `format_command`, `model_profile`, `model_routing`, `token_budget`, `big_file_kb`, `context_nudge_kb`, `secrets_access`, `protected_push`, `packages`, `statusline`, `session_context`, `mcp_allow`, `mcp_deny`. The full list with descriptions is `project.config.schema.json`.
+`name`, `description`, `url`, `type` (web/api/mobile/fullstack/cli/library/other), `stack`, `package_manager`, `run_in_docker` + `docker.{dir,service}`, `test_command`, `branches.{working,integration,production}`, `deploy.{mode,scope,target,needs_approval}`, `commit_attribution`, `docs_language`, `docs_files`, `layout`, `local_only`, `notes`, `forbid`, `agents`, `agents_mirror`, `codex_mirror` (both default on; see above), `hooks` (default true), `format_command`, `model_profile`, `model_routing`, `token_budget`, `big_file_kb`, `context_nudge_kb`, `secrets_access`, `protected_push`, `packages`, `statusline`, `session_context`, `mcp_allow`, `mcp_deny`. The full list with descriptions is `project.config.schema.json`.
 
 - Empty `branches.integration` → `/merge-to-dev`, `/merge-to-main`, `/ship` are not generated.
 - `forbid: [oldprojectname]` → init fails if that word appears anywhere in generated files.

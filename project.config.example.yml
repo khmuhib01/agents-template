@@ -60,6 +60,7 @@ protect_secrets: true         # true: settings.json denies Read on .env and ever
 secrets_access: ask           # ask: reading/editing .env and secret files shows a permission prompt, yes lets it through (default) | deny: always refused
 protected_push: ask           # ask: commit/push on the dev/main branches shows a permission prompt (default) | block: always refused. Force-push and --no-verify are always blocked
 forbid: []                    # words that must NOT appear in generated files (e.g. another project's name)
+agents: [claude, antigravity, codex]  # which agent folders to generate (claude=.claude/, antigravity=.agents/, codex=.codex/); init asks once and saves it; absent = all
 agents_mirror: true             # default true: .agents/ mirror for Antigravity/Gemini (skills linked; rules, agents & hooks.json converted); false disables
 codex_mirror: true              # default true: .codex/{rules,skills,agents} link to .claude/ (Codex); false disables
 hooks: true                   # default true: install .claude/hooks (guard-bash, guard-secrets) and register them in settings.json; false disables

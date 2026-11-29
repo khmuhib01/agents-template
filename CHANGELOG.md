@@ -2,6 +2,13 @@
 
 Generated from the version-tagged commits. Newest first. Bumping `VERSION` shows up as an upgrade (`old → new`) in projects that re-run `init.mjs`.
 
+## 1.25.0 - 2026-11-29
+
+Choose which agents a project gets.
+
+- New `agents:` config key (`claude`, `antigravity`, `codex`) and `--agents a,b` flag. On a terminal, `init` asks once when the key is missing and saves the answer to `project.config.yml`; non-interactive runs, `--check`, `--dry-run` and `--strict` never ask. Only the chosen mirrors (`.agents/`, `.codex/`) are created and git-ignored. Without the key the old behaviour (all three) is kept.
+- `.claude/` is still written even when Claude is not chosen: it is the shared source the other folders are built from. Mirrors you stop selecting are left in place, not deleted.
+
 ## 1.24.0 - 2026-11-29
 
 Native Antigravity (`.agents/`) compatibility for rules, subagents, and lifecycle hooks.

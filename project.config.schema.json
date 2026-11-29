@@ -237,6 +237,11 @@
       },
       "description": "Words that must not appear in generated files."
     },
+    "agents": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["claude", "antigravity", "codex"] },
+      "description": "Which agent folders init generates: claude (.claude/), antigravity (.agents/), codex (.codex/). Asked once on a terminal and saved here; absent = all (old behaviour). .claude/ is always written as the shared source."
+    },
     "agents_mirror": {
       "type": "boolean",
       "description": ".agents/ mirror for Antigravity/Gemini (skills linked; rules, agents, and hooks.json converted from .claude/)."

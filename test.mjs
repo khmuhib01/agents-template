@@ -1542,6 +1542,32 @@ console.log('\n[antigravity mirror]');
 }
 }
 
+if (on('agents choice')) {
+console.log('\n[agents choice]');
+{
+  const mk = (n, extra) => {
+    const d = path.join(base, n); fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'project.config.yml'), 'name: Pick\ntype: web\nstack: [laravel]\nbranches: {working: dev1, integration: dev, production: main}\n' + extra);
+    return d;
+  };
+  const only = mk('agents-claude', 'agents: [claude]\n');
+  const r = run(only);
+  check(r.status === 0 && fs.existsSync(path.join(only, '.claude')) && !fs.existsSync(path.join(only, '.agents')) && !fs.existsSync(path.join(only, '.codex')), 'agents: [claude] creates no .agents/ or .codex/');
+  check(!/\.agents|\.codex/.test(fs.readFileSync(path.join(only, '.gitignore'), 'utf8')), 'agents: [claude] does not git-ignore unused mirrors');
+  const agy = mk('agents-agy', 'agents: [antigravity]\n');
+  run(agy);
+  check(fs.existsSync(path.join(agy, '.agents/rules')) && fs.existsSync(path.join(agy, '.agents/hooks.json')) && !fs.existsSync(path.join(agy, '.codex')), 'agents: [antigravity] creates .agents/ but not .codex/');
+  const cdx = mk('agents-codex', '');
+  run(cdx, ['--agents', 'codex']);
+  check(fs.existsSync(path.join(cdx, '.codex/rules')) && !fs.existsSync(path.join(cdx, '.agents')), '--agents codex overrides the default');
+  const all = mk('agents-all', '');
+  run(all);
+  check(fs.existsSync(path.join(all, '.agents/rules')) && fs.existsSync(path.join(all, '.codex/rules')) && !/^agents:/m.test(fs.readFileSync(path.join(all, 'project.config.yml'), 'utf8')), 'no agents key: all mirrors as before, and a non-interactive run does not write the config');
+  const bad = mk('agents-bad', 'agents: [vim]\n');
+  check(run(bad).status === 1, 'unknown agent name is rejected');
+}
+}
+
 if (on('invalid config')) {
 console.log('\n[invalid config]');
 const inv = path.join(base, 'invalid');
