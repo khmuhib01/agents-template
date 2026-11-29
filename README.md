@@ -12,7 +12,7 @@ The smallest valid config is `name`, `type`, `stack` and `branches.{working,prod
 
 ## What it saves, and what is not measured
 
-**Measured, and not flattering: the template does not lower cost. On the tasks measured it costs about 17-21% more per run than no template.**
+**Measured, and not flattering: the template does not lower cost. On the tasks measured it costs about 17-21% more per run than no template (about 11% in `skills_mode: lean`).**
 
 `node bench-cost.mjs` (spends real money) runs the same read-only prompts with `claude -p` on a small fixture project, once with no template and once with the generated setup, same model (sonnet) in both. n=15 per arm for the default suite, n=12 for the heavy suite, Claude Code 2.1.x, so treat the size as rough; the direction was the same in every run set:
 
@@ -22,6 +22,7 @@ The smallest valid config is `name`, `type`, `stack` and `branches.{working,prod
 | v1.11.0, default suite (2026-11-20) | $0.047 | $0.060 | +37% |
 | v1.25.0, default suite (2026-11-29) | $0.0494 | $0.0583 | +18% |
 | v1.25.0, `--suite heavy` (2026-11-29) | $0.0448 | $0.0525 | +17% |
+| v1.26.0, `skills_mode: lean`, default suite (2026-11-29) | $0.0484 | $0.0539 | +11% |
 
 (An earlier v1.25.0 run before the last trims gave +21%: $0.0486 vs $0.0586.) The heavy suite uses prompts that tempt a whole-file read of a big lockfile and log, which is where `guard-read` was expected to save. It did not: the baseline did not read those files whole either, because Claude Code's own Read tool already truncates large files. Turns were 8-11% lower with the template, input tokens about equal, output tokens about equal.
 
@@ -124,7 +125,7 @@ The links are git-ignored and recreated by every init run (junctions on Windows,
 | `deny_heavy` | true | Read on `vendor/`, `node_modules/`, `dist/`, `build/`, logs, `*.min.js`, `*.map` (stack-aware) asks for permission, like secrets; `secrets_access: deny` turns it into a refusal. `false` removes the prompt |
 | `allow_safe_commands` | true | `git status/diff/log` and the project test command run without a permission prompt (fewer turns) |
 | `domains` | `[]` | Optional concerns (not tech stacks) that add skills on top of `type` and `stack`, `seo` (six SEO skills), `saas`, `payments`, `realtime`, `events`, `search`, `product` (discovery, PRD, delivery planning, production readiness). Names come from `domains` in `core/skill-map.json`. Unknown names warn. Skills can also declare dependencies in `core/skill-map.json` (`deps`), which are expanded automatically |
-| `skills_mode` | focused | `focused` installs only skills routed for this type/stack (init never deletes skills already installed). Every run prints the skill-description token overhead; in `all` mode it also prints what `focused` would save |
+| `skills_mode` | focused | `lean`: `focused` plus the generic skills (audit, code-review, test, ...) become manual-only (`/name` still works, no description loaded each session) and five rules that repeat `.claude/CLAUDE.md` are not installed. `focused` installs only skills routed for this type/stack (init never deletes skills already installed). Every run prints the skill-description token overhead; in `all` mode it also prints what `focused` would save |
 | `model` | sonnet | default model written to `settings.json` if none is set (overrides `model_profile`) |
 | `model_profile` | balanced | `economy`: sonnet for every agent, haiku for `git-manager`. `quality`: opus for architect/planner/debugger/security-reviewer and the main model. `balanced` keeps the agent files as written |
 | `token_budget` | 0 (off) | init warns when the always-loaded context is over this many tokens |

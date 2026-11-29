@@ -951,7 +951,7 @@ if (on('bench')) {
   check(br.status === 0, 'bench.mjs runs');
   let rows = [];
   try { rows = JSON.parse(br.stdout); } catch { /* reported below */ }
-  check(rows.length === 3 && rows.every((r) => r.saved > 0 && r.optimized > 0), 'generated always-loaded context is smaller than the unoptimized setup for every sample');
+  check(rows.length === 4 && rows.every((r) => r.saved > 0 && r.optimized > 0), 'generated always-loaded context is smaller than the unoptimized setup for every sample');
   // Budget gate: the template's promise is low always-loaded context. Ceilings are the measured values plus ~10% headroom;
   // raise one only on purpose (a bigger skill or description is a cost every session pays).
   const CEILING = { 'laravel (focused, default)': 3800, 'expo mobile (focused, default)': 3850, 'python api (skills_mode: all)': 6700 };
@@ -1539,6 +1539,27 @@ console.log('\n[antigravity mirror]');
   fs.writeFileSync(path.join(ag, 'project.config.yml'), fs.readFileSync(path.join(ag, 'project.config.yml'), 'utf8') + 'hooks: false\n');
   run(ag);
   check(!fs.existsSync(path.join(ag, '.agents/hooks.json')), 'hooks: false removes .agents/hooks.json');
+}
+}
+
+if (on('lean mode')) {
+console.log('\n[lean mode]');
+{
+  const d = path.join(base, 'lean-mode'); fs.mkdirSync(d, { recursive: true });
+  const cfg = (mode) => fs.writeFileSync(path.join(d, 'project.config.yml'), `name: Lean\ntype: api\nstack: [node, express]\nagents: [claude]\nskills_mode: ${mode}\nbranches: {working: dev1, production: main}\n`);
+  const manual = (n) => /^disable-model-invocation:\s*true/m.test(fs.readFileSync(path.join(d, '.claude/skills', n, 'SKILL.md'), 'utf8'));
+  const dropped = ['CODE-QUALITY', 'COMPLETION-REPORT', 'ARCHITECTURE', 'PROJECT-DOCS', 'COMMANDS-TESTING'];
+  cfg('focused'); run(d);
+  check(dropped.every((n) => fs.existsSync(path.join(d, '.claude/rules', n + '.md'))) && !manual('audit'), 'focused keeps every rule and the generic skills model-invocable');
+  cfg('lean');
+  const r = run(d);
+  check(r.status === 0 && dropped.every((n) => !fs.existsSync(path.join(d, '.claude/rules', n + '.md'))), 'lean does not install the five rules that repeat CLAUDE.md (and removes them when switching from focused)');
+  check(fs.existsSync(path.join(d, '.claude/rules/SECURITY.md')) && fs.existsSync(path.join(d, '.claude/rules/GIT-SHORTCUTS.md')), 'lean keeps SECURITY and GIT-SHORTCUTS');
+  check(manual('audit') && manual('code-review') && manual('doc-sync') && !manual('nodejs-development'), 'lean makes the generic skills manual-only and keeps the stack skills model-invocable');
+  check(/\b5 model-invocable|\b[1-9] model-invocable/.test(r.stdout) && Number((r.stdout.match(/Always-loaded context: ~(\d+)/) || [])[1]) < 2200, 'lean reports a small always-loaded context');
+  check(/0 created, 0 updated/.test(run(d).stdout) && run(d, ['--check']).status === 0, 'lean: re-run is idempotent and --check passes');
+  cfg('focused'); run(d);
+  check(dropped.every((n) => fs.existsSync(path.join(d, '.claude/rules', n + '.md'))) && !manual('audit'), 'switching back to focused restores the rules and the skill descriptions');
 }
 }
 

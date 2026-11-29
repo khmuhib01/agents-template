@@ -22,6 +22,7 @@ const MODEL = arg('--model', 'sonnet');
 const BUDGET = arg('--budget', '0.6');
 const DRY = process.argv.includes('--dry-run');
 const SUITE = arg('--suite', 'default');
+const SKILLS_MODE = arg('--skills-mode', 'focused'); // focused | lean | all: what the template arm is generated with
 const BIN = process.env.CLAUDE_BIN || 'claude';
 
 const DEFAULT = [
@@ -64,7 +65,7 @@ function runClaude(dir, prompt) {
 const base = fs.mkdtempSync(path.join(os.tmpdir(), 'bench-cost-'));
 const arms = { baseline: path.join(base, 'baseline'), template: path.join(base, 'template') };
 for (const d of Object.values(arms)) fixture(d);
-write(path.join(arms.template, 'project.config.yml'), 'name: shop-api\ntype: api\nstack: [node, express]\npackage_manager: npm\ntest_command: "npm test"\nbranches: {working: dev, integration: "", production: main}\n');
+write(path.join(arms.template, 'project.config.yml'), 'name: shop-api\ntype: api\nstack: [node, express]\npackage_manager: npm\ntest_command: "npm test"\nskills_mode: ' + SKILLS_MODE + '\nbranches: {working: dev, integration: "", production: main}\n');
 const g = spawnSync(process.execPath, [path.join(HERE, 'init.mjs'), '--target', arms.template], { encoding: 'utf8' });
 if (g.status !== 0) { console.error(g.stderr); process.exit(1); }
 

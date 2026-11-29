@@ -221,9 +221,10 @@
     "skills_mode": {
       "enum": [
         "all",
-        "focused"
+        "focused",
+        "lean"
       ],
-      "description": "focused (default) installs only skills routed for this type/stack; all installs every skill."
+      "description": "focused (default) installs only skills routed for this type/stack; all installs every skill; lean is focused plus: the generic skills become manual-only (/name still works, no description loaded each session) and five rules that repeat .claude/CLAUDE.md are not installed (about 1000 fewer always-loaded tokens)."
     },
     "token_budget": {
       "type": "integer",

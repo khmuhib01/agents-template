@@ -55,7 +55,7 @@ model: sonnet                   # default model written to .claude/settings.json
 deny_heavy: true                # true: Read on vendor/, node_modules/, dist/, build/, logs, *.min.js, *.map (asks first; set false for no prompt)
 allow_safe_commands: true       # true: git status/diff/log and the test command run without a permission prompt
 domains: []                     # optional concerns that add skills beyond type/stack (names come from "domains" in core/skill-map.json); empty by default
-skills_mode: focused            # focused: install only skills routed for this type/stack (default, saves context) | all: install every skill
+skills_mode: focused            # focused: only skills routed for this type/stack (default) | all: every skill | lean: focused + generic skills manual-only + fewer rules (least always-loaded context)
 protect_secrets: true         # true: settings.json denies Read on .env and every local_only path (also keeps big dumps out of context)
 secrets_access: ask           # ask: reading/editing .env and secret files shows a permission prompt, yes lets it through (default) | deny: always refused
 protected_push: ask           # ask: commit/push on the dev/main branches shows a permission prompt (default) | block: always refused. Force-push and --no-verify are always blocked
