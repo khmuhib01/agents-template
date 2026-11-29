@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: doc-sync
 description: Aligns the project's tracked docs with the changes since the last push. Triggered by /doc-sync or /docs-sync, and called from /commit-push, /merge-to-dev and /ship.
 ---

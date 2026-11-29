@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: safe-refactoring
 description: "Use when asked to refactor, clean up, restructure, rename, or split code without changing behavior."
 ---

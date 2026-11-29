@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: security-audit
 description: "Use for security reviews: auth, authorization/RBAC, injection, XSS/CSRF, uploads, secrets, sessions, supply chain. For a general quality review use code-review; broad health check: audit."
 ---

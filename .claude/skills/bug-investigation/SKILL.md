@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: bug-investigation
 description: "Use when something is broken: errors, exceptions, stack traces, regressions, wrong behavior, or 'why does X happen'."
 ---

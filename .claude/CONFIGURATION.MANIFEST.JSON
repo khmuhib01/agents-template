@@ -2,7 +2,7 @@
   "name": "agents-template",
   "generatedBy": "claude-template",
   "templateVersion": "1.26.0",
-  "skillsMode": "focused",
+  "skillsMode": "lean",
   "type": "cli",
   "stack": [
     "node"

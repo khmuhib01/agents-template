@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: performance-engineering
 description: "Use when something is slow or heavy: page load, slow queries, memory/CPU, bundle size, API latency. For Core Web Vitals and SEO context: seo-web-vitals."
 ---
