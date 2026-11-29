@@ -1,6 +1,6 @@
 ---
 name: payments-billing
-description: "Use for payment integration and subscription billing: checkout, webhooks, idempotency, subscription state, invoices, refunds, proration, dunning, reconciliation. Provider-agnostic. Test mode only; never charges live accounts or handles raw card data."
+description: "Use for payment integration and subscription billing: checkout, webhooks, idempotency, subscription state, invoices, refunds, proration, dunning, reconciliation."
 ---
 
 # Payments and billing

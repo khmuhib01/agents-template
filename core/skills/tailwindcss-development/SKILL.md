@@ -1,6 +1,6 @@
 ---
 name: tailwindcss-development
-description: "Use for Tailwind CSS work: utility classes, responsive layouts, dark mode, or styling in projects that already use Tailwind. Detects installed v3/v4 first; never upgrades versions unprompted."
+description: "Use for Tailwind CSS work: utility classes, responsive layouts, dark mode, or styling in projects that already use Tailwind."
 license: MIT
 metadata:
   author: laravel

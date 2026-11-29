@@ -184,7 +184,7 @@
     },
     "deny_heavy": {
       "type": "boolean",
-      "description": "Deny Read on vendor/, node_modules/, dist/, logs, minified and map files."
+      "description": "Ask before Read on vendor/, node_modules/, dist/, logs, minified and map files (secrets_access: deny refuses instead)."
     },
     "allow_safe_commands": {
       "type": "boolean",
@@ -237,9 +237,14 @@
       },
       "description": "Words that must not appear in generated files."
     },
+    "agents": {
+      "type": "array",
+      "items": { "type": "string", "enum": ["claude", "antigravity", "codex"] },
+      "description": "Which agent folders init generates: claude (.claude/), antigravity (.agents/), codex (.codex/). Asked once on a terminal and saved here; absent = all (old behaviour). Without claude, only the chosen folders are written (no .claude/)."
+    },
     "agents_mirror": {
       "type": "boolean",
-      "description": ".agents/ links for Antigravity/Gemini and Codex."
+      "description": ".agents/ mirror for Antigravity/Gemini (skills linked; rules, agents, and hooks.json converted from .claude/)."
     },
     "codex_mirror": {
       "type": "boolean",

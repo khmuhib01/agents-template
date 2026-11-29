@@ -52,7 +52,7 @@ notes:                          # project-specific rules in plain words
   - "Images are not in git."
 
 model: sonnet                   # default model written to .claude/settings.json (only if not already set)
-deny_heavy: true                # true: also deny Read on vendor/, node_modules/, dist/, build/, logs, *.min.js, *.map (set false if you need to read them)
+deny_heavy: true                # true: Read on vendor/, node_modules/, dist/, build/, logs, *.min.js, *.map (asks first; set false for no prompt)
 allow_safe_commands: true       # true: git status/diff/log and the test command run without a permission prompt
 domains: []                     # optional concerns that add skills beyond type/stack (names come from "domains" in core/skill-map.json); empty by default
 skills_mode: focused            # focused: install only skills routed for this type/stack (default, saves context) | all: install every skill
@@ -60,7 +60,8 @@ protect_secrets: true         # true: settings.json denies Read on .env and ever
 secrets_access: ask           # ask: reading/editing .env and secret files shows a permission prompt, yes lets it through (default) | deny: always refused
 protected_push: ask           # ask: commit/push on the dev/main branches shows a permission prompt (default) | block: always refused. Force-push and --no-verify are always blocked
 forbid: []                    # words that must NOT appear in generated files (e.g. another project's name)
-agents_mirror: true             # default true: .agents/{rules,skills,agents} link to .claude/ (Antigravity/Gemini, Codex); false disables
+agents: [claude, antigravity, codex]  # which agent folders to generate (claude=.claude/, antigravity=.agents/, codex=.codex/); init asks once and saves it; absent = all
+agents_mirror: true             # default true: .agents/ mirror for Antigravity/Gemini (skills linked; rules, agents & hooks.json converted); false disables
 codex_mirror: true              # default true: .codex/{rules,skills,agents} link to .claude/ (Codex); false disables
 hooks: true                   # default true: install .claude/hooks (guard-bash, guard-secrets) and register them in settings.json; false disables
 format_command: ""            # optional: run after every Write/Edit with the file path appended, e.g. "npx prettier --write" or "vendor/bin/pint"

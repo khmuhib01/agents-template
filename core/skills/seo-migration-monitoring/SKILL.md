@@ -1,6 +1,6 @@
 ---
 name: seo-migration-monitoring
-description: "Use for SEO site migrations (domain, URL, replatform, HTTPS, redesign), redirect maps, launch checklists, post-launch monitoring, Search Console/analytics setup and automated SEO regression tests. Never changes production redirects or robots without approval."
+description: "Use for SEO site migrations (domain, URL, replatform, HTTPS, redesign), redirect maps, launch checklists, post-launch monitoring, Search Console/analytics setup and automated SEO regression tests."
 ---
 
 # SEO migrations and monitoring

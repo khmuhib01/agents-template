@@ -1,6 +1,6 @@
 ---
 name: flutter-development
-description: "Use for Flutter and Dart code: widgets, state (Riverpod, Bloc, Provider), navigation, offline data, platform channels, pub packages, flutter test, builds. Detects Flutter/Dart version and architecture first. Not for native Android/iOS projects."
+description: "Use for Flutter and Dart code: widgets, state (Riverpod, Bloc, Provider), navigation, offline data, platform channels, pub packages, flutter test, builds. Not for native Android/iOS projects."
 ---
 
 # Flutter / Dart development

@@ -1,6 +1,6 @@
 ---
 name: rust-development
-description: "Use for Rust code: ownership/borrowing, error handling (Result, thiserror, anyhow), traits, async (tokio), web frameworks (axum, actix), serde, cargo workspaces and cargo test. Detects edition and crates first."
+description: "Use for Rust code: ownership/borrowing, error handling (Result, thiserror, anyhow), traits, async (tokio), web frameworks (axum, actix), serde, cargo workspaces and cargo test."
 ---
 
 # Rust development

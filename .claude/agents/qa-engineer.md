@@ -1,6 +1,6 @@
 ---
 name: qa-engineer
-description: "Use after implementing a feature or fix to plan and run tests, investigate failing tests, and check for regressions. Reports exact results; never weakens tests."
+description: "Use after implementing a feature or fix to plan and run tests, investigate failing tests, and check for regressions."
 model: sonnet
 ---
 

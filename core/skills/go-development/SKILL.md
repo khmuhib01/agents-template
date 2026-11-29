@@ -1,6 +1,6 @@
 ---
 name: go-development
-description: "Use for Go code: modules, packages, errors, goroutines/channels, context, net/http and popular routers (chi, gin, echo), database/sql, and go test. Detects the Go version and tooling first."
+description: "Use for Go code: modules, packages, errors, goroutines/channels, context, net/http and popular routers (chi, gin, echo), database/sql, and go test."
 ---
 
 # Go development

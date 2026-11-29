@@ -1,6 +1,6 @@
 ---
 name: performance-engineering
-description: "Use when something is slow or heavy: page load, slow queries, memory/CPU, bundle size, API latency. Measures first, optimizes the measured bottleneck, re-measures. For Core Web Vitals and SEO context: seo-web-vitals."
+description: "Use when something is slow or heavy: page load, slow queries, memory/CPU, bundle size, API latency. For Core Web Vitals and SEO context: seo-web-vitals."
 ---
 
 

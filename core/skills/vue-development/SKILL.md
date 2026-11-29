@@ -1,6 +1,6 @@
 ---
 name: vue-development
-description: "Use for Vue work: Vue 3 Composition API, Vue 2 Options API, Pinia/Vuex, Vue Router, Nuxt, props/emits, and reactivity bugs. Detects the Vue version and existing style first."
+description: "Use for Vue work: Vue 3 Composition API, Vue 2 Options API, Pinia/Vuex, Vue Router, Nuxt, props/emits, and reactivity bugs."
 ---
 
 # Vue development

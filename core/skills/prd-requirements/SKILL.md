@@ -1,6 +1,6 @@
 ---
 name: prd-requirements
-description: "Use for PRDs and requirements: user stories, acceptance criteria, user journeys, non-functional requirements. Traceable, with requirement IDs; open questions stay visible. Needs an approved discovery brief or clear goal."
+description: "Use for PRDs and requirements: user stories, acceptance criteria, user journeys, non-functional requirements. Needs an approved discovery brief or clear goal."
 ---
 
 # PRD and requirements

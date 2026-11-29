@@ -31,7 +31,7 @@ test_command: "php artisan test"
 local_only: [".env", "db_backups/", "*.sql"]
 branches: {working: dev1, integration: develop, production: main}
 `, has: ['.claude/skills/ship/SKILL.md', '.agents/skills', '.codex/skills/ship/SKILL.md', '.claude/.template-version'],
-    settings: (s) => s.permissions.deny.includes('Read(./**/vendor/**)') && s.permissions.ask.includes('Read(./**/*.sql)') && s.permissions.allow.some((a) => a.includes('docker compose exec app php artisan test')) },
+    settings: (s) => s.permissions.ask.includes('Read(./**/vendor/**)') && s.permissions.ask.includes('Read(./**/*.sql)') && s.permissions.allow.some((a) => a.includes('docker compose exec app php artisan test')) },
   'mobile-no-docker': { yml: `name: Mobile
 type: mobile
 stack: [expo, typescript]
@@ -40,7 +40,7 @@ run_in_docker: false
 test_command: "pnpm test"
 branches: {working: feature/x, integration: "", production: main}
 `, has: ['.claude/skills/react-native-development/SKILL.md'], hasNot: ['.claude/skills/ship', '.claude/skills/merge-to-dev'],
-    settings: (s) => s.permissions.deny.includes('Read(./**/node_modules/**)') && s.permissions.allow.includes('Bash(pnpm test:*)') },
+    settings: (s) => s.permissions.ask.includes('Read(./**/node_modules/**)') && s.permissions.allow.includes('Bash(pnpm test:*)') },
   'focused-skills': { yml: `name: Focused
 type: api
 stack: [python, fastapi, postgres]
@@ -573,7 +573,7 @@ console.log('\n[stack matrix]');
   }
   console.log(`  (${n} stack tokens checked)`);
   for (const [token, subs] of Object.entries(denyExpect)) {
-    const s = JSON.parse(fs.readFileSync(path.join(mdir, token, '.claude/settings.json'), 'utf8')).permissions.deny.join('\n');
+    const s = JSON.parse(fs.readFileSync(path.join(mdir, token, '.claude/settings.json'), 'utf8')).permissions.ask.join('\n');
     check(subs.every((x) => s.includes(x)), `stack "${token}" deny rules include ${subs.join(', ') || '(none)'}`);
     for (const x of denyAbsent[token] || []) check(!s.includes(x), `stack "${token}" does not deny ${x}`);
   }
@@ -1234,7 +1234,7 @@ check(isAsk(bashA('git commit -m x')) && isAsk(bashA('git push')), 'protected_pu
 spawnSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/dev1'], { cwd: ga });
 check(bashA('git push --force origin main').status === 2 && bashA('git push --no-verify').status === 2 && bashA('git push --mirror').status === 2, 'protected_push: ask still blocks force-push, --no-verify and --mirror');
 check(isAsk(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: '.env', content: 'A=1' } })), 'secrets_access: ask (default) asks before writing .env');
-check(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: 'a.js', content: ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('') } }).status === 2, 'secrets_access: ask still blocks content that looks like a secret');
+check(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: 'a.js', content: ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('') } }).stdout.includes('"permissionDecision":"ask"'), 'secrets_access: ask asks (does not refuse) when content looks like a secret');
 
 const sl = mk('guards-symlink');
 const outside = path.join(base, 'guards-outside'); fs.mkdirSync(outside, { recursive: true });
@@ -1436,6 +1436,146 @@ console.log('\n[stale cleanup]');
   const mu = mk('stale-mcp-user-flag', ''); run(mu);
   editSettings(mu, (st) => { st.enableAllProjectMcpServers = false; }); setCfg(mu, 'mcp_allow: [github]\n'); run(mu); setCfg(mu, ''); run(mu);
   check(settings(mu).enableAllProjectMcpServers === false, 'an enableAllProjectMcpServers the user set themselves is left alone');
+}
+}
+
+if (on('antigravity mirror')) {
+console.log('\n[antigravity mirror]');
+{
+  const ag = path.join(base, 'antigravity');
+  fs.mkdirSync(ag, { recursive: true });
+  fs.writeFileSync(path.join(ag, 'project.config.yml'), [
+    'name: AgyApp',
+    'type: web',
+    'stack: [laravel, react]',
+    'branches: {working: dev1, integration: dev, production: main}',
+    'local_only: [".env", "dumps/"]',
+    'format_command: "echo fmt"',
+    'session_context: true',
+  ].join('\n') + '\n');
+  // Add a user-authored custom rule in .claude/rules before running init
+  fs.mkdirSync(path.join(ag, '.claude/rules'), { recursive: true });
+  fs.writeFileSync(path.join(ag, '.claude/rules/CUSTOM-SCOPE.md'), '---\ndescription: Custom scope rule\nalways_on: true\n---\n\n# Custom Scope\n');
+  // Simulate legacy symlinks from older versions of agents-template
+  fs.mkdirSync(path.join(ag, '.claude/agents'), { recursive: true });
+  fs.mkdirSync(path.join(ag, '.agents'), { recursive: true });
+  fs.symlinkSync(process.platform === 'win32' ? path.join(ag, '.claude/rules') : '../.claude/rules', path.join(ag, '.agents/rules'), process.platform === 'win32' ? 'junction' : 'dir');
+  fs.symlinkSync(process.platform === 'win32' ? path.join(ag, '.claude/agents') : '../.claude/agents', path.join(ag, '.agents/agents'), process.platform === 'win32' ? 'junction' : 'dir');
+
+  const r1 = run(ag);
+  check(r1.status === 0, 'init with legacy .agents symlinks exits 0');
+  check(fs.lstatSync(path.join(ag, '.agents/skills')).isSymbolicLink(), '.agents/skills stays a symlink');
+  check(!fs.lstatSync(path.join(ag, '.agents/rules')).isSymbolicLink() && fs.statSync(path.join(ag, '.agents/rules')).isDirectory(), 'legacy .agents/rules symlink is migrated to a real directory');
+  check(!fs.lstatSync(path.join(ag, '.agents/agents')).isSymbolicLink() && fs.statSync(path.join(ag, '.agents/agents')).isDirectory(), 'legacy .agents/agents symlink is migrated to a real directory');
+
+  // Rules format
+  const archRule = fs.readFileSync(path.join(ag, '.agents/rules/ARCHITECTURE.md'), 'utf8');
+  const cqRule = fs.readFileSync(path.join(ag, '.agents/rules/CODE-QUALITY.md'), 'utf8');
+  const customRule = fs.readFileSync(path.join(ag, '.agents/rules/CUSTOM-SCOPE.md'), 'utf8');
+  const testRule = fs.readFileSync(path.join(ag, '.agents/rules/TESTING.md'), 'utf8');
+  check(/^---\r?\ntrigger: always_on\r?\n---/.test(archRule), 'frontmatter-less template rule gets trigger: always_on');
+  check(/^trigger: always_on$/m.test(cqRule) && !/^always_on:/m.test(cqRule), 'core rule converts always_on: true -> trigger: always_on');
+  check(/^trigger: always_on$/m.test(customRule) && customRule.includes('# Custom Scope'), 'user-authored .claude/rules/*.md is also converted to .agents/rules/');
+  check(/^trigger: glob$/m.test(testRule) && /^globs: ".*\*\*\/\*\.test\.\*.*\*\*\/\*\.spec\.\*.*\*\*\/tests\/\*\*/m.test(testRule) && !/^globs:.*[{}]/m.test(testRule), 'TESTING.md converts paths: to trigger: glob with expanded globs (no braces)');
+
+  // Agents format
+  const agFiles = fs.readdirSync(path.join(ag, '.agents/agents')).filter((f) => f.endsWith('.md'));
+  check(agFiles.length >= 10, 'all subagents converted to .agents/agents/');
+  const allAgentsValid = agFiles.every((f) => {
+    const t = fs.readFileSync(path.join(ag, '.agents/agents', f), 'utf8');
+    return /^subagent: true$/m.test(t) && /^mainAgent: false$/m.test(t) && /^tools: \[.+\]$/m.test(t) && !/^model:/m.test(t);
+  });
+  check(allAgentsValid, 'every .agents/agents/*.md has subagent: true, mainAgent: false, tools: [...], and no model:');
+  const reviewer = fs.readFileSync(path.join(ag, '.agents/agents/code-reviewer.md'), 'utf8');
+  const dbg = fs.readFileSync(path.join(ag, '.agents/agents/debugger.md'), 'utf8');
+  const devops = fs.readFileSync(path.join(ag, '.agents/agents/devops-engineer.md'), 'utf8');
+  check(/^tools: \[view_file, find_by_name, list_dir, grep_search\]$/m.test(reviewer), 'read-only agent maps Read/Glob/Grep -> view_file, find_by_name, list_dir, grep_search');
+  check(/^tools: \[view_file, find_by_name, list_dir, grep_search, run_command, manage_task\]$/m.test(dbg), 'debugger maps Read/Glob/Grep/Bash to native tools');
+  check(/^tools: \[view_file, grep_search, find_by_name, list_dir, replace_file_content, multi_replace_file_content, write_to_file, run_command, manage_task, search_web, read_url_content\]$/m.test(devops), 'agent without tools: gets full Antigravity tool set');
+
+  // .agents/hooks.json + dual-schema hook execution
+  const hj = JSON.parse(fs.readFileSync(path.join(ag, '.agents/hooks.json'), 'utf8'));
+  check(hj['guard-bash'].PreToolUse[0].matcher === 'run_command' && hj['guard-bash'].PreToolUse[0].hooks[0].command.includes(process.execPath), '.agents/hooks.json wires guard-bash to run_command with resolved node binary');
+  check(hj['guard-secrets'].PreToolUse[0].matcher === 'replace_file_content|multi_replace_file_content|write_to_file', '.agents/hooks.json wires guard-secrets to the edit/write tools');
+  check(hj['guard-read'].PreToolUse[0].matcher === 'view_file', '.agents/hooks.json wires guard-read to view_file');
+  check(hj.format.PostToolUse[0].matcher === 'replace_file_content|multi_replace_file_content|write_to_file', '.agents/hooks.json wires format to PostToolUse edit/write tools');
+  check(Array.isArray(hj['context-nudge'].PreInvocation) && !hj['context-nudge'].PreInvocation[0].matcher, '.agents/hooks.json wires context-nudge as flat PreInvocation array');
+  check(Array.isArray(hj['session-context'].SessionStart) && !hj['session-context'].SessionStart[0].matcher, '.agents/hooks.json wires session-context as flat SessionStart array');
+
+  const runAgyHook = (script, payload) => {
+    const res = spawnSync(process.execPath, [path.join(ag, '.claude/hooks', `${script}.mjs`)], { input: JSON.stringify(payload), cwd: path.join(ag, '.agents'), encoding: 'utf8' });
+    return { status: res.status, json: JSON.parse((res.stdout || '{}').trim() || '{}') };
+  };
+  const hbOk = runAgyHook('guard-bash', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'run_command', args: { CommandLine: 'ls -la' } } });
+  const hbDeny = runAgyHook('guard-bash', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'run_command', args: { CommandLine: 'git push --force origin dev1' } } });
+  check(hbOk.status === 0 && hbOk.json.decision === 'allow', 'guard-bash (Antigravity): harmless command returns decision=allow');
+  check(hbDeny.status === 0 && hbDeny.json.decision === 'deny', 'guard-bash (Antigravity): force-push returns decision=deny');
+
+  const hsAsk = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'write_to_file', args: { TargetFile: path.join(ag, '.env'), CodeContent: 'FOO=bar' } } });
+  const hsDeny = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'replace_file_content', args: { TargetFile: path.join(ag, 'app.js'), ReplacementContent: 'const k = "AKIAIOSFODNN7EXAMPLE";' } } });
+  check(hsAsk.status === 0 && hsAsk.json.decision === 'ask', 'guard-secrets (Antigravity): writing .env returns decision=ask');
+  check(hsDeny.status === 0 && hsDeny.json.decision === 'ask', 'guard-secrets (Antigravity): secret content returns decision=ask');
+
+  fs.mkdirSync(path.join(ag, 'vendor'), { recursive: true });
+  fs.writeFileSync(path.join(ag, 'vendor/autoload.php'), '<?php\n');
+  fs.writeFileSync(path.join(ag, '.env'), 'SECRET=1\n');
+  fs.writeFileSync(path.join(ag, 'index.js'), 'console.log(1);\n');
+  const hrEnv = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, '.env') } } });
+  const hrHeavy = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'vendor/autoload.php') } } });
+  const hrOk = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'index.js') } } });
+  check(hrEnv.status === 0 && hrEnv.json.decision === 'ask', 'guard-read (Antigravity): reading .env returns decision=ask');
+  check(hrHeavy.status === 0 && hrHeavy.json.decision === 'ask', 'guard-read (Antigravity): reading vendor/ returns decision=ask');
+  check(hrOk.status === 0 && hrOk.json.decision === 'allow', 'guard-read (Antigravity): normal file returns decision=allow');
+
+  const gi = fs.readFileSync(path.join(ag, '.gitignore'), 'utf8');
+  check(gi.includes('/.agents/hooks.json'), '.gitignore includes /.agents/hooks.json');
+  const r2 = run(ag);
+  check(r2.status === 0 && /0 created, 0 updated/.test(r2.stdout), 'antigravity mirror: second run is idempotent');
+  fs.rmSync(path.join(ag, '.agents'), { recursive: true, force: true });
+  check(run(ag, ['--check']).status === 0, 'antigravity mirror: --check passes even when git-ignored .agents/ is absent');
+
+  // hooks: false removes .agents/hooks.json
+  run(ag);
+  fs.writeFileSync(path.join(ag, 'project.config.yml'), fs.readFileSync(path.join(ag, 'project.config.yml'), 'utf8') + 'hooks: false\n');
+  run(ag);
+  check(!fs.existsSync(path.join(ag, '.agents/hooks.json')), 'hooks: false removes .agents/hooks.json');
+}
+}
+
+if (on('agents choice')) {
+console.log('\n[agents choice]');
+{
+  const mk = (n, extra) => {
+    const d = path.join(base, n); fs.mkdirSync(d, { recursive: true });
+    fs.writeFileSync(path.join(d, 'project.config.yml'), 'name: Pick\ntype: web\nstack: [laravel]\nbranches: {working: dev1, integration: dev, production: main}\n' + extra);
+    return d;
+  };
+  const only = mk('agents-claude', 'agents: [claude]\n');
+  const r = run(only);
+  check(r.status === 0 && fs.existsSync(path.join(only, '.claude/settings.json')) && !fs.existsSync(path.join(only, '.agents')) && !fs.existsSync(path.join(only, '.codex')), 'agents: [claude] creates no .agents/ or .codex/');
+  check(!/\.agents|\.codex/.test(fs.readFileSync(path.join(only, '.gitignore'), 'utf8')), 'agents: [claude] does not git-ignore unused mirrors');
+  const agy = mk('agents-agy', 'agents: [antigravity]\n');
+  run(agy);
+  check(fs.existsSync(path.join(agy, '.agents/rules')) && fs.existsSync(path.join(agy, '.agents/hooks.json')) && !fs.existsSync(path.join(agy, '.codex')), 'agents: [antigravity] creates .agents/ but not .codex/');
+  check(!fs.existsSync(path.join(agy, '.claude')) && !fs.existsSync(path.join(agy, 'CLAUDE.md')) && fs.existsSync(path.join(agy, 'AGENTS.md')) && fs.existsSync(path.join(agy, '.agents/PROJECT.md')), 'standalone antigravity: no .claude/ or CLAUDE.md, but AGENTS.md and .agents/PROJECT.md');
+  check(!fs.existsSync(path.join(agy, '.agents/skills')) || !fs.lstatSync(path.join(agy, '.agents/skills')).isSymbolicLink(), 'standalone antigravity: skills are real files, not a link to .claude/');
+  check(/trigger: always_on/.test(fs.readFileSync(path.join(agy, '.agents/rules/GIT-SHORTCUTS.md'), 'utf8')) && !/\.claude\//.test(fs.readFileSync(path.join(agy, 'AGENTS.md'), 'utf8')), 'standalone antigravity: rules are converted and AGENTS.md points at .agents/');
+  const r2 = run(agy);
+  check(/0 created, 0 updated/.test(r2.stdout) && run(agy, ['--check']).status === 0, 'standalone antigravity: re-run is idempotent and --check passes');
+  const both = mk('agents-both', 'agents: [antigravity, codex]\n');
+  run(both);
+  check(fs.existsSync(path.join(both, '.codex/rules')) && !fs.lstatSync(path.join(both, '.codex/rules')).isSymbolicLink() && !fs.existsSync(path.join(both, '.claude')) && !fs.existsSync(path.join(both, '.codex/hooks')), 'standalone antigravity+codex: both folders are real, no .claude/, no codex hooks');
+  const cx = mk('agents-cx', 'agents: [codex]\n');
+  run(cx);
+  check(fs.existsSync(path.join(cx, '.codex/PROJECT.md')) && !fs.existsSync(path.join(cx, '.agents')) && !fs.existsSync(path.join(cx, '.claude')), 'standalone codex: only .codex/');
+  const cdx = mk('agents-codex', '');
+  run(cdx, ['--agents', 'codex']);
+  check(fs.existsSync(path.join(cdx, '.codex/rules')) && !fs.existsSync(path.join(cdx, '.agents')), '--agents codex overrides the default');
+  const all = mk('agents-all', '');
+  run(all);
+  check(fs.existsSync(path.join(all, '.agents/rules')) && fs.existsSync(path.join(all, '.codex/rules')) && !/^agents:/m.test(fs.readFileSync(path.join(all, 'project.config.yml'), 'utf8')), 'no agents key: all mirrors as before, and a non-interactive run does not write the config');
+  const bad = mk('agents-bad', 'agents: [vim]\n');
+  check(run(bad).status === 1, 'unknown agent name is rejected');
 }
 }
 

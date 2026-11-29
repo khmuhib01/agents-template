@@ -1,7 +1,7 @@
 {
   "name": "agents-template",
   "generatedBy": "claude-template",
-  "templateVersion": "1.23.2",
+  "templateVersion": "1.25.0",
   "skillsMode": "focused",
   "type": "cli",
   "stack": [
@@ -68,14 +68,7 @@
   ],
   "packages": [],
   "managedPermissions": {
-    "deny": [
-      "Read(./**/*.min.js)",
-      "Read(./**/*.map)",
-      "Read(./**/node_modules/**)",
-      "Read(./**/dist/**)",
-      "Read(./**/build/**)",
-      "Read(./**/.next/**)"
-    ],
+    "deny": [],
     "ask": [
       "Read(./.env)",
       "Read(./**/.env)",
@@ -102,7 +95,13 @@
       "Read(./**/.npmrc)",
       "Read(./**/.netrc)",
       "Read(~/.ssh/**)",
-      "Read(~/.aws/**)"
+      "Read(~/.aws/**)",
+      "Read(./**/*.min.js)",
+      "Read(./**/*.map)",
+      "Read(./**/node_modules/**)",
+      "Read(./**/dist/**)",
+      "Read(./**/build/**)",
+      "Read(./**/.next/**)"
     ],
     "allow": [
       "Bash(git status:*)",

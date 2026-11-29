@@ -1,6 +1,6 @@
 ---
 name: react-development
-description: "Use when building or reviewing React components, hooks, state, effects, forms, or data fetching on the web (Vite, CRA, or inside Next.js). Detects the React version and existing patterns first."
+description: "Use when building or reviewing React components, hooks, state, effects, forms, or data fetching on the web (Vite, CRA, or inside Next.js)."
 ---
 
 # React development

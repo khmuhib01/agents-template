@@ -1,6 +1,6 @@
 ---
 name: react-native-development
-description: "Use for React Native and Expo apps: Expo Router/React Navigation, New Architecture, native modules, lists, Reanimated, offline storage, EAS, iOS/Android differences, build errors. Detects Expo vs bare and the SDK version first."
+description: "Use for React Native and Expo apps: Expo Router/React Navigation, New Architecture, native modules, lists, Reanimated, offline storage, EAS, iOS/Android differences, build errors."
 ---
 
 # React Native development

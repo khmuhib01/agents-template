@@ -1,7 +1,5 @@
-# Documentation Rules — {{name}}
+# Documentation — {{name}}
 
-- Canonical tracked docs: {{docs_list}}. Update them when setup, commands or behavior change.
-{{#if local_only_list}}- Local-only paths, never commit or copy their secrets into tracked files: {{local_only_text}}.
-{{/if}}- Do not create new doc files unless asked; prefer editing the existing ones.
-- Update docs at ship time (`/commit-push`{{#if branches.integration}}, `/merge-to-dev`, `/ship`{{/if}}) via the `doc-sync` skill, not on every small edit. Plain `/commit` does not touch docs.
-- Documentation language: {{docs_language}}.
+- Tracked docs: {{docs_list}}; update them when setup, commands or behavior change, at ship time via `doc-sync` (`/commit-push`{{#if branches.integration}}, `/merge-to-dev`, `/ship`{{/if}}), not on small edits.
+{{#if local_only_list}}- Local-only, never commit or copy secrets from: {{local_only_text}}.
+{{/if}}- Do not create new doc files unless asked. Language: {{docs_language}}.

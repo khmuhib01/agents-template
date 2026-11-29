@@ -1,6 +1,6 @@
 ---
 name: mobile-release
-description: "Use for mobile CI/CD, code signing, store submission (App Store, Google Play), staged rollout, crash reporting, release health and store listing. Detects the build/release tooling first. Never submits, publishes or spends CI credits without approval."
+description: "Use for mobile CI/CD, code signing, store submission (App Store, Google Play), staged rollout, crash reporting, release health and store listing."
 ---
 
 # Mobile release engineering

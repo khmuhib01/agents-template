@@ -2,6 +2,32 @@
 
 Generated from the version-tagged commits. Newest first. Bumping `VERSION` shows up as an upgrade (`old → new`) in projects that re-run `init.mjs`.
 
+## 1.25.0 - 2026-11-29
+
+Choose which agents a project gets.
+
+- New `agents:` config key (`claude`, `antigravity`, `codex`) and `--agents a,b` flag. On a terminal, `init` asks once when the key is missing and saves the answer to `project.config.yml`; non-interactive runs, `--check`, `--dry-run` and `--strict` never ask. Only the chosen mirrors (`.agents/`, `.codex/`) are created and git-ignored. Without the key the old behaviour (all three) is kept.
+- Standalone: when `claude` is not in `agents:`, `.claude/` and the root `CLAUDE.md` are not written. Each chosen agent gets its own real folder (no links): `.agents/` (rules and subagents converted, skills, hooks, `hooks.json`) and/or `.codex/` (rules, skills, agents; no hooks, since there is no Codex hook config we generate). The project facts file is `PROJECT.md` there, `AGENTS.md` points at it, and hashes, manifest and backups live in the first chosen folder. Package folders get an `AGENTS.md` instead of `CLAUDE.md`. `settings.json` and the status line are Claude-only and are skipped.
+- Nothing is refused outright by default any more: reading `vendor/`, `node_modules/`, `dist/`, logs and `*.map` now asks for permission (was a hard deny), and content that looks like a secret in a file write asks instead of being blocked. Secrets (`.env`, keys, `local_only` paths) already asked. `secrets_access: deny` still makes all of these refusals. Force-push, `--no-verify` and `push --all/--mirror` remain blocked.
+- Leaner always-loaded context: `node bench.mjs` laravel sample 3663 -> 3465 tokens (-5%; v1.20-1.22 was 3460, before the ask-first rules were added), expo 3694 -> 3495. Removed duplicated pointers and attribution/deploy text from `GIT-SHORTCUTS.md` (they stay in `.claude/CLAUDE.md`), trimmed `SECURITY.md` and `CODE-QUALITY.md`, and told the agent to request a secret read directly instead of asking in chat first (the permission prompt is the question; one fewer round trip). Static estimate only; real API cost was not re-measured.
+- Further trim: `COMMANDS-TESTING.md`, `PROJECT-DOCS.md`, `ARCHITECTURE.md`, `CODE-QUALITY.md` and `COMPLETION-REPORT.md` lose text that repeated `.claude/CLAUDE.md` or each other (laravel sample 3465 -> 3298, expo 3495 -> 3333). Measured with `bench-cost.mjs --runs 3` on 2026-11-29 (before this trim, n=15 per arm): the template still cost +21% per short read-only run vs no template ($0.0586 vs $0.0486), almost all of it cache-write of the always-loaded context. Not re-measured after this trim.
+- Shorter skill and agent descriptions: dropped the sentences that only described behavior already in the skill or agent body ("Detects the version first", "Read-only", "Never edits production"); the first sentence and every "Not for" / "use X instead" pointer stay. Skill descriptions 986 -> 810 tokens, agent descriptions 446 -> 361; laravel sample 3298 -> 3038, expo 3333 -> 3043. `evals/run.mjs` still 149/149. Skill triggering with a real model (`evals/live.mjs`, costs money) was not run.
+- `bench-cost.mjs --suite heavy`: prompts that tempt a whole-file read of the big lockfile and log. Measured 2026-11-29 (n=12 per arm): template +17% per run vs no template; the baseline did not read those files whole either (Claude Code's Read already truncates), so `guard-read` had nothing to save. The default suite re-run gave +18% (n=15 per arm). README's cost section now states plainly that the template does not lower cost on the measured tasks.
+- With Claude chosen nothing changes: `.claude/` is the source and the other folders are mirrors. Folders you stop selecting are left in place, not deleted.
+- Codex's native layout is not verified against its docs; `.codex/` uses the same Markdown as `.claude/`.
+
+## 1.24.0 - 2026-11-29
+
+Native Antigravity (`.agents/`) compatibility for rules, subagents, and lifecycle hooks.
+
+- `.agents/rules/` and `.agents/agents/` are now generated in Antigravity's native format instead of raw symlinks to `.claude/` (`.agents/skills` remains a symlink since `SKILL.md` is shared). Legacy symlinks in existing projects are migrated automatically on re-run.
+- Rules converter (`lib/antigravity.mjs`): converts `always_on: true` and frontmatter-less rules to `trigger: always_on`, and converts `paths:` globs to `trigger: glob` with brace-expanded, comma-separated `globs:`. Also syncs project-specific custom rules placed in `.claude/rules/*.md`.
+- Subagents converter: drops Claude-only `model:` / `color:`, adds `subagent: true` and `mainAgent: false`, and maps `tools:` to Antigravity native tool names (`read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`).
+- `.agents/hooks.json` and dual-schema `core/hooks/`: the shared hook scripts (`guard-bash`, `guard-secrets`, `guard-read`, `format`, `context-nudge`, `session-context`) now detect Antigravity's camelCase payloads and return Antigravity JSON decisions (`allow`/`deny`/`ask`, `injectSteps`). `guard-read` also enforces `protect_secrets`, `local_only`, and `deny_heavy` in Antigravity since Antigravity does not read `.claude/settings.json`.
+- `.gitignore` now also ignores `/.agents/hooks.json`.
+- Fixed against Antigravity's official docs: tool names are now the real ones (`view_file`, `replace_file_content`, `write_to_file`, `grep_search`, ...), so the `hooks.json` matchers actually fire and subagent `tools:` lists no longer carry unknown names. Hook payload fields (`AbsolutePath`, `TargetFile`, `CodeContent`, `ReplacementContent`, `ReplacementChunks`) are read, `globs:` is quoted so YAML does not drop the rule, and hook scripts are referenced by absolute path.
+- `guard-bash` and `session-context` run git in the workspace path (not `.agents/`, where Antigravity starts hooks), so branch checks and the session git state are correct there.
+
 ## 1.23.2 - 2026-11-25
 
 Hook false positives that blocked normal work.

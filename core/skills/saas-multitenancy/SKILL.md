@@ -1,6 +1,6 @@
 ---
 name: saas-multitenancy
-description: "Use for multi-tenant SaaS design and review: tenancy model, tenant resolution, data isolation (row-level, schema, database per tenant), per-tenant limits, onboarding/offboarding, admin access. Proves isolation with tests; never changes production data."
+description: "Use for multi-tenant SaaS design and review: tenancy model, tenant resolution, data isolation (row-level, schema, database per tenant), per-tenant limits, onboarding/offboarding, admin access."
 ---
 
 # SaaS multi-tenancy

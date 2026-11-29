@@ -1,6 +1,6 @@
 ---
 name: seo-structured-data
-description: "Use for structured data: JSON-LD and schema.org markup, choosing types per page, generating markup from real page data, validation, and rich-result eligibility. Detects framework first. Markup must match visible content; eligibility is never guaranteed."
+description: "Use for structured data: JSON-LD and schema.org markup, choosing types per page, generating markup from real page data, validation, and rich-result eligibility. Markup must match visible content; eligibility is never guaranteed."
 ---
 
 # Structured data (JSON-LD / schema.org)

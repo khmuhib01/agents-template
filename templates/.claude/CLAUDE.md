@@ -1,6 +1,6 @@
 # Project Engineering Environment
 
-> Project-specific configuration generated from `project.config.yml`; do not edit by hand. General rules: root `CLAUDE.md` and `.claude/rules/`.
+> Generated from `project.config.yml`; do not edit by hand.
 
 ## Project
 

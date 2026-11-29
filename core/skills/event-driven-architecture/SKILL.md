@@ -1,6 +1,6 @@
 ---
 name: event-driven-architecture
-description: "Use for event-driven and distributed design: queues, pub/sub, outbox, idempotent consumers, sagas, retries and dead letters, ordering, schema evolution. Warns when synchronous code is simpler. No new infrastructure without approval."
+description: "Use for event-driven and distributed design: queues, pub/sub, outbox, idempotent consumers, sagas, retries and dead letters, ordering, schema evolution."
 ---
 
 # Event-driven architecture and distributed systems

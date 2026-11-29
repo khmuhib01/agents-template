@@ -1,6 +1,6 @@
 ---
 name: product-delivery
-description: "Use after an approved PRD to produce the technical delivery plan: feasibility and spikes, data model, API contract, UI flows, test strategy, task breakdown, release plan and traceability. Plans and gates; implementation follows approval."
+description: "Use after an approved PRD to produce the technical delivery plan: feasibility and spikes, data model, API contract, UI flows, test strategy, task breakdown, release plan and traceability."
 ---
 
 # Product delivery planning

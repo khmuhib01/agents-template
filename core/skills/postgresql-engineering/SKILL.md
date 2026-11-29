@@ -1,6 +1,6 @@
 ---
 name: postgresql-engineering
-description: "Use for PostgreSQL specifics: schema, indexes (B-tree, GIN, partial), EXPLAIN ANALYZE, JSONB, lock-safe migrations, transactions, roles/RLS, and slow queries. Detects the server version first."
+description: "Use for PostgreSQL specifics: schema, indexes (B-tree, GIN, partial), EXPLAIN ANALYZE, JSONB, lock-safe migrations, transactions, roles/RLS, and slow queries."
 ---
 
 # PostgreSQL engineering

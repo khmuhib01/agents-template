@@ -1,6 +1,6 @@
 ---
 name: planner
-description: "Use to turn a feature request or idea into requirements, acceptance criteria, and an ordered task list before any code is written. Read-only; asks the user about anything ambiguous."
+description: "Use to turn a feature request or idea into requirements, acceptance criteria, and an ordered task list before any code is written."
 model: sonnet
 tools: Read, Glob, Grep
 ---

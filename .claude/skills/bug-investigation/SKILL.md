@@ -1,6 +1,6 @@
 ---
 name: bug-investigation
-description: "Use when something is broken: errors, exceptions, stack traces, regressions, wrong behavior, or 'why does X happen'. Finds the root cause first; fixes with a regression test when asked."
+description: "Use when something is broken: errors, exceptions, stack traces, regressions, wrong behavior, or 'why does X happen'."
 ---
 
 

@@ -1,6 +1,6 @@
 ---
 name: ruby-development
-description: "Use for Ruby and Ruby on Rails code: ActiveRecord, migrations, controllers, jobs, Bundler, RuboCop, RSpec and Minitest. Detects Ruby/Rails versions and conventions first."
+description: "Use for Ruby and Ruby on Rails code: ActiveRecord, migrations, controllers, jobs, Bundler, RuboCop, RSpec and Minitest."
 ---
 
 # Ruby / Rails development
