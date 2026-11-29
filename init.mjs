@@ -273,13 +273,60 @@ const ts = new Date().toISOString().replace(/[:.]/g, '-');
 const rendered = [];
 // Hand-edit protection: init records a hash of every generated file in HASH_FILE. If a file no longer matches the hash
 // init wrote last time, you edited it: keep your version (the new template version is saved next to the backups) unless --force.
-const HASH_FILE = '.claude/.template-hashes.json';
-const UNTRACKED = new Set(['.claude/settings.json', '.claude/CONFIGURATION.MANIFEST.JSON', '.claude/.template-version', '.claude/hooks/config.json', HASH_FILE]);
+// Standalone mode (Claude not chosen): .claude/ is never written. The generation below still addresses `.claude/<x>`; put() routes
+// each file to the chosen agents' own folders (see fanout). STATE is the folder that keeps hashes, manifest, version and backups.
+let STANDALONE = false;
+let DIRS = [];            // agent folders written in standalone mode, e.g. ['.agents', '.codex']
+let STATE = '.claude';
+const AGENT_DIR = { claude: '.claude', antigravity: '.agents', codex: '.codex' };
+let HASH_FILE = '.claude/.template-hashes.json';
+let UNTRACKED = new Set();
+const setState = (dir) => {
+  STATE = dir;
+  HASH_FILE = `${dir}/.template-hashes.json`;
+  UNTRACKED = new Set([`${dir}/settings.json`, `${dir}/CONFIGURATION.MANIFEST.JSON`, `${dir}/.template-version`, `${dir}/hooks/config.json`, HASH_FILE]);
+};
+setState('.claude');
+// `.claude/...` references inside text become the agent's own folder; the project-facts file is PROJECT.md there.
+const retarget = (text, dir) => text.split('.claude/CLAUDE.md').join(`${dir}/PROJECT.md`).split('.claude/').join(`${dir}/`);
+// -> [{ rel, data }]: where one generated file goes in standalone mode.
+function fanout(rel, buf) {
+  const text = () => Buffer.from(buf).toString('utf8');
+  if (rel === 'CLAUDE.md') return [];
+  if (rel === 'AGENTS.md') return [{ rel, data: retarget(text(), STATE) }];
+  if (!rel.startsWith('.claude/')) {
+    if (path.posix.basename(rel) === 'CLAUDE.md') return [{ rel: rel.replace(/CLAUDE\.md$/, 'AGENTS.md'), data: retarget(text(), STATE) }]; // package context
+    return [{ rel, data: buf }];
+  }
+  const sub = rel.slice('.claude/'.length);
+  const top = sub.split('/')[0];
+  if (['.template-hashes.json', 'CONFIGURATION.MANIFEST.JSON', '.template-version'].includes(sub)) return [{ rel: `${STATE}/${sub}`, data: buf }];
+  const out = [];
+  for (const d of DIRS) {
+    if (top === 'hooks' && d !== '.agents') continue; // only Antigravity has a hook config we generate
+    const name = sub === 'CLAUDE.md' ? 'PROJECT.md' : sub;
+    let data = buf;
+    if (/\.md$/i.test(name)) {
+      let t = retarget(text(), d);
+      if (d === '.agents' && top === 'rules') t = convertRuleToAntigravity(t);
+      else if (d === '.agents' && top === 'agents') t = convertAgentToAntigravity(path.posix.basename(name).replace(/\.md$/i, ''), t);
+      data = t;
+    }
+    out.push({ rel: `${d}/${name}`, data });
+  }
+  return out;
+}
+
 const digest = (b) => crypto.createHash('sha256').update(Buffer.from(b).toString('utf8').replace(/\r/g, '')).digest('hex');
 let prevHashes = {};
 const newHashes = {};
 const kept = [];
 function put(dst, data, isRendered) {
+  if (!STANDALONE) return putOne(dst, data, isRendered);
+  const outs = fanout(path.relative(TARGET, dst).split(path.sep).join('/'), Buffer.from(data));
+  for (const o of outs) putOne(path.join(TARGET, ...o.rel.split('/')), o.data, isRendered);
+}
+function putOne(dst, data, isRendered) {
   const rel = path.relative(TARGET, dst);
   const key = rel.split(path.sep).join('/');
   const track = !UNTRACKED.has(key);
@@ -292,12 +339,12 @@ function put(dst, data, isRendered) {
     if (track && !FORCE && prevHashes[key] && digest(cur) !== prevHashes[key]) {
       kept.push(key);
       newHashes[key] = prevHashes[key];
-      if (!DRY) { const tp = path.join(TARGET, '.claude', '.init-backup', ts, rel + '.template'); fs.mkdirSync(path.dirname(tp), { recursive: true }); fs.writeFileSync(tp, buf); }
+      if (!DRY) { const tp = path.join(TARGET, STATE, '.init-backup', ts, rel + '.template'); fs.mkdirSync(path.dirname(tp), { recursive: true }); fs.writeFileSync(tp, buf); }
       if (isRendered) rendered.push(dst);
       return;
     }
     status = 'updated';
-    if (!DRY) { const bk = path.join(TARGET, '.claude', '.init-backup', ts, rel); fs.mkdirSync(path.dirname(bk), { recursive: true }); fs.copyFileSync(dst, bk); }
+    if (!DRY) { const bk = path.join(TARGET, STATE, '.init-backup', ts, rel); fs.mkdirSync(path.dirname(bk), { recursive: true }); fs.copyFileSync(dst, bk); }
   }
   stats[status]++;
   if (track) newHashes[key] = h;
@@ -340,11 +387,14 @@ function main() {
   if (errors.length) { console.error('✖ Config problems:\n' + errors.map((e) => '  - ' + e).join('\n')); process.exit(1); }
 
   const agents = effectiveAgents(cfg, AGENTS_FLAG);
+  STANDALONE = !agents.includes('claude');
+  DIRS = agents.filter((a) => a !== 'claude' && !(a === 'antigravity' && cfg.agents_mirror === false) && !(a === 'codex' && cfg.codex_mirror === false)).map((a) => AGENT_DIR[a]);
+  if (STANDALONE) { if (!DIRS.length) DIRS = agents.map((a) => AGENT_DIR[a]); setState(DIRS[0]); }
   const unknownKeys = warnUnknownKeys(cfg);
   try { prevHashes = JSON.parse(fs.readFileSync(path.join(TARGET, HASH_FILE), 'utf8')); } catch { prevHashes = {}; }
   const ctx = buildContext(cfg);
   console.log(`${DRY ? '[dry-run] ' : ''}Generating for "${cfg.name}" → ${TARGET} (agents: ${agents.join(', ')})`);
-  if (!agents.includes('claude')) console.log('  Note: .claude/ is still written; it is the shared source the other agents\' folders are built from.');
+  if (STANDALONE) console.log(`  Standalone: writing ${DIRS.join(', ')} only (no .claude/).${DIRS.includes('.codex') && !DIRS.includes('.agents') ? ' Codex has no hook config we generate, so hooks are not installed.' : ''}`);
 
   // 1. core (generic, always overwritten from the template)
   // skills_mode: focused (default) installs only the skills routed for this type/stack; all installs every skill.
@@ -377,7 +427,7 @@ function main() {
   const hookList = desiredHooks(cfg);
   if (hookList.length || cfg.statusline === true) {
     const hbase = path.join(HERE, 'core', 'hooks');
-    const names = new Set(['lib', ...hookList.map((h) => h.script), ...(cfg.statusline === true ? ['statusline'] : [])]);
+    const names = new Set(['lib', ...hookList.map((h) => h.script), ...(cfg.statusline === true && !STANDALONE ? ['statusline'] : [])]);
     for (const n of names) put(path.join(TARGET, '.claude', 'hooks', `${n}.mjs`), fs.readFileSync(path.join(hbase, `${n}.mjs`)));
     put(path.join(TARGET, '.claude', 'hooks', 'config.json'), JSON.stringify(hooksConfig(cfg), null, 2) + '\n');
   }
@@ -418,13 +468,13 @@ function main() {
   // Permission rules init wrote, remembered in the manifest so a rule it stops generating (test_command changed,
   // protect_secrets turned off) is removed next run while rules the user added are left alone.
   let prevManaged = {};
-  try { prevManaged = JSON.parse(fs.readFileSync(path.join(TARGET, '.claude', 'CONFIGURATION.MANIFEST.JSON'), 'utf8')).managedPermissions || {}; } catch { /* first run or unreadable */ }
+  try { prevManaged = JSON.parse(fs.readFileSync(path.join(TARGET, STATE, 'CONFIGURATION.MANIFEST.JSON'), 'utf8')).managedPermissions || {}; } catch { /* first run or unreadable */ }
   const rulesNow = permissionRules(cfg, ctx);
   const denyNow = [...new Set([...rulesNow.deny, ...toArr(cfg.mcp_deny).map((n) => `mcp__${n}`)])];
   const askNow = [...new Set(rulesNow.ask)];
   const allowNow = cfg.allow_safe_commands !== false ? allowRules(ctx) : [];
 
-  const manifestPath = path.join(TARGET, '.claude', 'CONFIGURATION.MANIFEST.JSON');
+  const manifestPath = path.join(TARGET, STATE, 'CONFIGURATION.MANIFEST.JSON');
   const manifest = {
     name: cfg.name, generatedBy: 'claude-template', templateVersion: TEMPLATE_VERSION, skillsMode: focused ? 'focused' : 'all', type: cfg.type, stack: ctx.stack, branches: ctx.branches,
     runInDocker: Boolean(cfg.run_in_docker), testCommand: ctx.test_cmd_full, skills: skillNames, agents: agentNames, hooks: hookList.map((h) => h.script), packages: ctx.packages.map((p) => p.path),
@@ -434,14 +484,14 @@ function main() {
   try { prevMcp = JSON.parse(fs.readFileSync(manifestPath, 'utf8')).managedMcp || {}; } catch { /* first run or unreadable */ }
   manifest.managedMcp = prevMcp;
 
-  const stampPath = path.join(TARGET, '.claude', '.template-version');
+  const stampPath = path.join(TARGET, STATE, '.template-version');
   const prevVersion = fs.existsSync(stampPath) ? fs.readFileSync(stampPath, 'utf8').trim() : '';
   if (prevVersion && prevVersion !== TEMPLATE_VERSION) console.log(`Template version: ${prevVersion} → ${TEMPLATE_VERSION}`);
   put(stampPath, TEMPLATE_VERSION + '\n');
 
   const settingsPath = path.join(TARGET, '.claude', 'settings.json');
-  let settings = {}; let settingsOk = true;
-  if (fs.existsSync(settingsPath)) { try { settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); } catch { settingsOk = false; console.warn('⚠ .claude/settings.json is not valid JSON; left untouched.'); } }
+  let settings = {}; let settingsOk = !STANDALONE; // settings.json is Claude-only
+  if (!STANDALONE && fs.existsSync(settingsPath)) { try { settings = JSON.parse(fs.readFileSync(settingsPath, 'utf8')); } catch { settingsOk = false; console.warn('⚠ .claude/settings.json is not valid JSON; left untouched.'); } }
   if (settingsOk) {
     settings.$schema = settings.$schema || 'https://json.schemastore.org/claude-code-settings.json';
     settings.model = settings.model || cfg.model || MODEL_PROFILES[profile].main;
@@ -498,7 +548,13 @@ function main() {
     }
   };
 
-  if (!DRY) {
+  if (!DRY && STANDALONE) {
+    const hj = path.join(TARGET, '.agents', 'hooks.json');
+    const scripts = hookList.map((h) => h.script);
+    if (DIRS.includes('.agents') && cfg.hooks !== false && scripts.length) writeIfChanged(hj, JSON.stringify(buildAntigravityHooksJson(scripts, process.execPath, path.join(TARGET, '.agents', 'hooks')), null, 2) + '\n');
+    else if (fs.existsSync(hj)) { try { fs.unlinkSync(hj); } catch { /* ignore */ } }
+  }
+  if (!DRY && !STANDALONE) {
     if (agents.includes('antigravity') && cfg.agents_mirror !== false) {
       linkDir('.agents', 'skills');
       syncAntigravityDir('rules', (_, text) => convertRuleToAntigravity(text));
@@ -518,9 +574,10 @@ function main() {
 
   // 3b. keep derived/backup folders out of git (mirrors are recreated by init from the committed config)
   if (!DRY) {
-    const want = ['/.claude/.init-backup/'];
-    if (agents.includes('antigravity') && cfg.agents_mirror !== false) want.push('/.agents/rules', '/.agents/skills', '/.agents/agents', '/.agents/hooks.json');
-    if (agents.includes('codex') && cfg.codex_mirror !== false) want.push('/.codex/rules', '/.codex/skills', '/.codex/agents');
+    const want = [`/${STATE}/.init-backup/`];
+    if (STANDALONE) { if (DIRS.includes('.agents')) want.push('/.agents/hooks.json'); }
+    else if (agents.includes('antigravity') && cfg.agents_mirror !== false) want.push('/.agents/rules', '/.agents/skills', '/.agents/agents', '/.agents/hooks.json');
+    if (!STANDALONE && agents.includes('codex') && cfg.codex_mirror !== false) want.push('/.codex/rules', '/.codex/skills', '/.codex/agents');
     const gi = path.join(TARGET, '.gitignore');
     const cur = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
     const add = want.filter((w) => !cur.split(/\r?\n/).some((l) => l.trim() === w));
@@ -551,10 +608,10 @@ function main() {
 
   function applyVscodeSettings() {
     const WANT = { 'search.useIgnoreFiles': false, 'search.useParentIgnoreFiles': false };
-    const EXCLUDE_KEY = 'search.exclude'; const EXCLUDE_SUB = '**/.claude/.init-backup';
+    const EXCLUDE_KEY = 'search.exclude'; const EXCLUDE_SUB = `**/${STATE}/.init-backup`;
     const rel = '.vscode/settings.json';
     const sp = path.join(TARGET, '.vscode', 'settings.json');
-    const manual = `Set ${Object.keys(WANT).join(' and ')} to false (and exclude **/.claude/.init-backup from search) in your VS Code settings yourself.`;
+    const manual = `Set ${Object.keys(WANT).join(' and ')} to false (and exclude **/${STATE}/.init-backup from search) in your VS Code settings yourself.`;
     // 0 = ignored, 1 = not ignored, 128 = not a git repository (nothing can be committed, so it is safe to write).
     let code = 0;
     try { execSync(`git check-ignore -q ${rel}`, { cwd: TARGET, stdio: 'ignore' }); } catch (e) { code = e.status ?? 1; }
@@ -624,7 +681,7 @@ function main() {
     }
     const forbid = toArr(cfg.forbid).map(String);
     if (forbid.length) {
-      const scan = [path.join(TARGET, 'AGENTS.md'), path.join(TARGET, 'CLAUDE.md'), ...(fs.existsSync(path.join(TARGET, '.claude')) ? walk(path.join(TARGET, '.claude')).filter((f) => !f.includes('.init-backup')) : [])];
+      const scan = [path.join(TARGET, 'AGENTS.md'), path.join(TARGET, 'CLAUDE.md'), ...(STANDALONE ? DIRS : ['.claude']).flatMap((d) => (fs.existsSync(path.join(TARGET, d)) ? walk(path.join(TARGET, d)).filter((f) => !f.includes('.init-backup')) : []))];
       for (const f of scan) {
         if (!fs.existsSync(f)) continue;
         const txt = fs.readFileSync(f, 'utf8').toLowerCase();
@@ -644,7 +701,7 @@ function main() {
   // 4. stale files: written by init last time (recorded in HASH_FILE) but not generated now (skills_mode changed, a skill was
   //    renamed, a package or hook was removed). They would keep costing context every session. Untouched ones are removed
   //    (a copy goes to .init-backup); ones you edited are kept and reported. Never touches a file init did not write.
-  const generatedKey = (k) => !path.isAbsolute(k) && !/^[a-zA-Z]:/.test(k) && !k.split('/').includes('..') && !k.startsWith('.claude/.init-backup/') && (k.startsWith('.claude/') || path.posix.basename(k) === 'CLAUDE.md');
+  const generatedKey = (k) => !path.isAbsolute(k) && !/^[a-zA-Z]:/.test(k) && !k.split('/').includes('..') && !k.includes('/.init-backup/') && ((STANDALONE ? [...DIRS, STATE] : ['.claude']).some((d) => k.startsWith(d + '/')) || path.posix.basename(k) === (STANDALONE ? 'AGENTS.md' : 'CLAUDE.md'));
   const staleKept = [];
   for (const key of Object.keys(prevHashes)) {
     if (key in newHashes || !generatedKey(key)) continue;
@@ -654,10 +711,10 @@ function main() {
     if (digest(cur) !== prevHashes[key]) { staleKept.push(key); continue; }
     stats.removed++;
     if (DRY) { console.log(`  removed ${key}`); continue; }
-    const bk = path.join(TARGET, '.claude', '.init-backup', ts, ...key.split('/'));
+    const bk = path.join(TARGET, STATE, '.init-backup', ts, ...key.split('/'));
     fs.mkdirSync(path.dirname(bk), { recursive: true }); fs.copyFileSync(abs, bk); fs.unlinkSync(abs);
     // Remove folders it leaves empty, but only below .claude/<skills|agents|rules|hooks>: never a package or other project folder.
-    const floor = path.join(TARGET, '.claude');
+    const floor = path.join(TARGET, key.split('/')[0]);
     for (let d = path.dirname(abs); d.startsWith(floor + path.sep) && path.dirname(d) !== floor; d = path.dirname(d)) { try { fs.rmdirSync(d); } catch { break; } }
   }
   if (staleKept.length) console.warn(`⚠ ${staleKept.length} generated file(s) are no longer part of the template output but you edited them, so they were kept: ${staleKept.join(', ')}\n  Delete them yourself if you do not need them.`);
@@ -672,10 +729,10 @@ function main() {
   if (missing.size) problems.push(`template uses undefined keys: ${[...missing].join(', ')}`);
 
   console.log(`${stats.created} created, ${stats.updated} updated, ${stats.same} unchanged.`);
-  if (stats.removed) console.log(`${stats.removed} stale generated file(s) ${DRY ? 'would be removed' : `removed (copies in .claude/.init-backup/${ts}/)`}.`);
+  if (stats.removed) console.log(`${stats.removed} stale generated file(s) ${DRY ? 'would be removed' : `removed (copies in ${STATE}/.init-backup/${ts}/)`}.`);
   console.log('"@" only mentions files. To run an agent, name it in chat or use /agents.');
-  if (stats.updated && !DRY) console.log(`Previous versions of updated files were saved in .claude/.init-backup/${ts}/ (add it to .gitignore).`);
-  if (kept.length) console.log(`Kept ${kept.length} file(s) you edited by hand (the template version differs): ${kept.join(', ')}\n  Merge from .claude/.init-backup/${ts}/<file>.template, or re-run with --force to overwrite them (a backup is made).`);
+  if (stats.updated && !DRY) console.log(`Previous versions of updated files were saved in ${STATE}/.init-backup/${ts}/ (add it to .gitignore).`);
+  if (kept.length) console.log(`Kept ${kept.length} file(s) you edited by hand (the template version differs): ${kept.join(', ')}\n  Merge from ${STATE}/.init-backup/${ts}/<file>.template, or re-run with --force to overwrite them (a backup is made).`);
   if (problems.length) { console.error('✖ Checks failed:\n' + problems.map((p) => '  - ' + p).join('\n')); process.exit(1); }
   if (CHECK) {
     if (stats.created || stats.updated || stats.removed) { console.error(`✖ ${stats.created + stats.updated + stats.removed} generated file(s) are out of date. Run: node ${path.join(HERE, 'init.mjs')} --target "${TARGET}"`); process.exit(1); }
@@ -706,11 +763,11 @@ function main() {
     if (fNames.length < skillNames.length) console.log(`  skills_mode: focused would install ${fNames.length} (~${fTok} tokens, saves ~${nowTok - fTok}).`);
   }
   if (!DRY) {
-    const claudeDir = path.join(TARGET, '.claude');
+    const claudeDir = path.join(TARGET, STATE);
     const size = (f) => (fs.existsSync(f) ? fs.statSync(f).size : 0);
     const mdIn = (d) => (fs.existsSync(d) ? fs.readdirSync(d).filter((f) => f.endsWith('.md')).map((f) => path.join(d, f)) : []);
-    const instrTok = Math.round([path.join(TARGET, 'CLAUDE.md'), path.join(claudeDir, 'CLAUDE.md')].reduce((n, f) => n + size(f), 0) / 4);
-    const alwaysRule = (f) => !/^paths:/m.test(frontmatter(f)); // rules with a paths: frontmatter load only when matching files are touched
+    const instrTok = Math.round((STANDALONE ? [path.join(TARGET, 'AGENTS.md'), path.join(claudeDir, 'PROJECT.md')] : [path.join(TARGET, 'CLAUDE.md'), path.join(claudeDir, 'CLAUDE.md')]).reduce((n, f) => n + size(f), 0) / 4);
+    const alwaysRule = (f) => !/^(paths:|trigger:\s*glob)/m.test(frontmatter(f)); // rules with a paths: frontmatter load only when matching files are touched
     const rulesTok = Math.round(mdIn(path.join(claudeDir, 'rules')).filter(alwaysRule).reduce((n, f) => n + size(f), 0) / 4);
     const skillsDir = path.join(claudeDir, 'skills');
     const skillsTok = descTokens(fs.existsSync(skillsDir) ? fs.readdirSync(skillsDir) : []);

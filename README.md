@@ -80,7 +80,7 @@ node install-global.mjs --codex    # or pick: --claude --codex --antigravity, or
 |---|---|
 | `AGENTS.md` | Codex, Antigravity and other agents that read it |
 | `CLAUDE.md`, `.claude/` | Claude Code (the real files) |
-| `agents:` key | Which agent folders are generated: `claude`, `antigravity`, `codex`. `init` asks once on a terminal (or pass `--agents claude,codex`) and saves the answer in `project.config.yml`; CI and re-runs never ask. Absent = all three. `.claude/` is still written as the shared source |
+| `agents:` key | Which agent folders are generated: `claude`, `antigravity`, `codex`. `init` asks once on a terminal (or pass `--agents claude,codex`) and saves the answer in `project.config.yml`; CI and re-runs never ask. Absent = all three. Without `claude`, init is standalone: only the chosen folders are written, no `.claude/` or `CLAUDE.md` (the project facts file is `PROJECT.md` inside the folder) |
 | `.agents/{rules,skills,agents,hooks.json}` | Antigravity/Gemini native mirror: `skills` linked to `.claude/skills`, `rules`/`agents`/`hooks.json` converted from `.claude/` (`agents_mirror: false` disables) |
 | `.codex/{rules,skills,agents}` | Links to `.claude/` for Codex (`codex_mirror: false` disables) |
 | `.claude/hooks/` | Enforcing hooks for Claude Code and Antigravity (see Hooks below; `hooks: false` disables) |

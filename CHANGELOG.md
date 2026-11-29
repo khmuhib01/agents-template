@@ -7,7 +7,9 @@ Generated from the version-tagged commits. Newest first. Bumping `VERSION` shows
 Choose which agents a project gets.
 
 - New `agents:` config key (`claude`, `antigravity`, `codex`) and `--agents a,b` flag. On a terminal, `init` asks once when the key is missing and saves the answer to `project.config.yml`; non-interactive runs, `--check`, `--dry-run` and `--strict` never ask. Only the chosen mirrors (`.agents/`, `.codex/`) are created and git-ignored. Without the key the old behaviour (all three) is kept.
-- `.claude/` is still written even when Claude is not chosen: it is the shared source the other folders are built from. Mirrors you stop selecting are left in place, not deleted.
+- Standalone: when `claude` is not in `agents:`, `.claude/` and the root `CLAUDE.md` are not written. Each chosen agent gets its own real folder (no links): `.agents/` (rules and subagents converted, skills, hooks, `hooks.json`) and/or `.codex/` (rules, skills, agents; no hooks, since there is no Codex hook config we generate). The project facts file is `PROJECT.md` there, `AGENTS.md` points at it, and hashes, manifest and backups live in the first chosen folder. Package folders get an `AGENTS.md` instead of `CLAUDE.md`. `settings.json` and the status line are Claude-only and are skipped.
+- With Claude chosen nothing changes: `.claude/` is the source and the other folders are mirrors. Folders you stop selecting are left in place, not deleted.
+- Codex's native layout is not verified against its docs; `.codex/` uses the same Markdown as `.claude/`.
 
 ## 1.24.0 - 2026-11-29
 
