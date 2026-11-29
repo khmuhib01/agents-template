@@ -1,6 +1,6 @@
 // PreToolUse(Bash): blocks risky git/gh commands. Settings come from ./config.json.
 import { spawnSync } from 'node:child_process';
-import { readInput, loadConfig, block, ask, run } from './lib.mjs';
+import { readInput, toolArgs, commandOf, loadConfig, block, ask, run } from './lib.mjs';
 
 // Heredoc bodies (<<EOF ... EOF) are data, not commands: text such as "git push origin main" inside a script or a
 // commit message must not be judged as a command. The attribution check still reads the full command.
@@ -77,8 +77,8 @@ function parseGit(tokens) {
 
 run(() => {
   const input = readInput();
-  const cmd = String((input.tool_input || {}).command || '');
-  if (!/\bgit\b|\bgh\b/.test(cmd)) process.exit(0);
+  const cmd = commandOf(toolArgs(input));
+  if (!/\bgit\b|\bgh\b/.test(cmd)) return;
   const cfg = loadConfig();
   const protectedBranches = cfg.protectedBranches || [];
   const cwd = input.cwd || process.cwd();

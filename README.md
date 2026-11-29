@@ -80,9 +80,9 @@ node install-global.mjs --codex    # or pick: --claude --codex --antigravity, or
 |---|---|
 | `AGENTS.md` | Codex, Antigravity and other agents that read it |
 | `CLAUDE.md`, `.claude/` | Claude Code (the real files) |
-| `.agents/{rules,skills,agents}` | Links to `.claude/` for Antigravity/Gemini and Codex (`agents_mirror: false` disables) |
+| `.agents/{rules,skills,agents,hooks.json}` | Antigravity/Gemini native mirror: `skills` linked to `.claude/skills`, `rules`/`agents`/`hooks.json` converted from `.claude/` (`agents_mirror: false` disables) |
 | `.codex/{rules,skills,agents}` | Links to `.claude/` for Codex (`codex_mirror: false` disables) |
-| `.claude/hooks/` | Enforcing hooks for Claude Code (see Hooks below; `hooks: false` disables) |
+| `.claude/hooks/` | Enforcing hooks for Claude Code and Antigravity (see Hooks below; `hooks: false` disables) |
 
 The links are git-ignored and recreated by every init run (junctions on Windows, symlinks elsewhere).
 

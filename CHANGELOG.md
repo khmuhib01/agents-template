@@ -2,6 +2,16 @@
 
 Generated from the version-tagged commits. Newest first. Bumping `VERSION` shows up as an upgrade (`old → new`) in projects that re-run `init.mjs`.
 
+## 1.24.0 - 2026-11-29
+
+Native Antigravity (`.agents/`) compatibility for rules, subagents, and lifecycle hooks.
+
+- `.agents/rules/` and `.agents/agents/` are now generated in Antigravity's native format instead of raw symlinks to `.claude/` (`.agents/skills` remains a symlink since `SKILL.md` is shared). Legacy symlinks in existing projects are migrated automatically on re-run.
+- Rules converter (`lib/antigravity.mjs`): converts `always_on: true` and frontmatter-less rules to `trigger: always_on`, and converts `paths:` globs to `trigger: glob` with brace-expanded, comma-separated `globs:`. Also syncs project-specific custom rules placed in `.claude/rules/*.md`.
+- Subagents converter: drops Claude-only `model:` / `color:`, adds `subagent: true` and `mainAgent: false`, and maps `tools:` to Antigravity native tool names (`read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`).
+- `.agents/hooks.json` and dual-schema `core/hooks/`: the shared hook scripts (`guard-bash`, `guard-secrets`, `guard-read`, `format`, `context-nudge`, `session-context`) now detect Antigravity's camelCase payloads and return Antigravity JSON decisions (`allow`/`deny`/`ask`, `injectSteps`). `guard-read` also enforces `protect_secrets`, `local_only`, and `deny_heavy` in Antigravity since Antigravity does not read `.claude/settings.json`.
+- `.gitignore` now also ignores `/.agents/hooks.json`.
+
 ## 1.23.2 - 2026-11-25
 
 Hook false positives that blocked normal work.

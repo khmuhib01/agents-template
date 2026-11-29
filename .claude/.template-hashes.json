@@ -1,5 +1,5 @@
 {
-  ".claude/CLAUDE.md": "8cb2955c1456204a9d6189f0ccbfe3921790e7382e9200e8d8654dce3ca16832",
+  ".claude/CLAUDE.md": "1973d1eb507fc52dea36dc130ffc6bdb443eea4f25ba36eac73d34ab1a283044",
   ".claude/agents/architect.md": "f8ab3ad91efd3affb26efaaa9661980d01f50f56e5362f8413f873483695ad1c",
   ".claude/agents/backend-engineer.md": "7c5368a648a82413845672d4adf2a70428ad69401196d35d54e93b7087f27728",
   ".claude/agents/code-reviewer.md": "053e78d64a93df9c50137cb74ab7ecafc370e91c23693930cd06e2855bcf08c8",
@@ -10,11 +10,11 @@
   ".claude/agents/planner.md": "c8a19a462c87b767f032821bc5c2699fc1706c2016932512d18eabe211625d97",
   ".claude/agents/qa-engineer.md": "90ce7c1e7627765299f049dc9aec51501d4204430c0a0c08acaea2022868b00c",
   ".claude/agents/security-reviewer.md": "d697f354b5b4f3f2c88c12c4da8939be266e078086cd6ec69921f0ccef37ef98",
-  ".claude/hooks/context-nudge.mjs": "c985e594042af97bd8f967604748819a35273cf4f16324e36c7088f4c0682ddf",
-  ".claude/hooks/guard-bash.mjs": "a2a53ea30e22c2179df16ad301b36213fdaebf751fc0d1497dfb48b0a8ba37a3",
-  ".claude/hooks/guard-read.mjs": "e72ac9c77fa2e62f0ddc0b3be8fb67ffc0e63957b045f6acb79d46a39c15acf0",
-  ".claude/hooks/guard-secrets.mjs": "9dcf9cc1157437ffeed66bb420cb2c8514c893403daf0f77c13ea1998a76dfb2",
-  ".claude/hooks/lib.mjs": "258b614ca016f2ac53211c2763473327f679de2b3acfff77e48cddb35a5a2212",
+  ".claude/hooks/context-nudge.mjs": "efd494d318baa64076436961834d67107d9dad6042f77a0e9e98719cce9019b5",
+  ".claude/hooks/guard-bash.mjs": "734f908d53eb7f900da0f06e95d1bb68fc27815baf273c29229cdd08573c4186",
+  ".claude/hooks/guard-read.mjs": "2c754f62c0796b1dff278cddad9cc5b9374546421b8d1b653a6416aedfa42882",
+  ".claude/hooks/guard-secrets.mjs": "1d14085284c4d12d9f0dcb4216dfb13b952bf48e4ff8aeb05eac2ad79acedd85",
+  ".claude/hooks/lib.mjs": "33181cdf8282868d01f6a308e5062b5df7dacbb04e4c905e944d72f095aac7de",
   ".claude/rules/ARCHITECTURE.md": "b31b25faa79986da82c9c07bfdc9014ada7742693d4be823c3d51bae435210fd",
   ".claude/rules/CODE-QUALITY.md": "e60c4954c2d6e9b7fbf6e82064f4f4bd2d3a0a55300215ede0e5108954f6bad8",
   ".claude/rules/COMMANDS-TESTING.md": "966fdc6c692b709d9cefc9bfee2af427aa53566a8d511ccac63ba3f9b63021d7",
@@ -76,6 +76,6 @@
   ".claude/skills/testing-best-practices/rules/security.md": "d32e3a755a203068a9a6566b5dd31aa0beb1da5b40a082e656cd426255a49716",
   ".claude/skills/testing-best-practices/rules/test-data.md": "11b2436a77f06295c2a3685dfdf06558b24a4d62531f449ff9b5ccb641b58b6c",
   ".claude/skills/typescript-development/SKILL.md": "3c25d4aff13eea7015101ac98cd29d7401d0031369ebd32a219deeafde4cb112",
-  "AGENTS.md": "15048bd91195c657cd8079b447184bd20269551ae25cb4e2086a1ce20154ed0d",
+  "AGENTS.md": "925e495b59abdbf844dc4393b1e9552d5dc96d56b18dce820634cbe16a13278b",
   "CLAUDE.md": "3ce02adb108577d3192fc337bfe23abb2a57dbffa3f4a46b2dcd1b0b125c4c89"
 }

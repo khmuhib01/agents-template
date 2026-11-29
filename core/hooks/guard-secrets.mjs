@@ -1,7 +1,7 @@
 // PreToolUse(Write|Edit|MultiEdit|NotebookEdit): asks before writes to .env / local-only paths (secrets_access: deny blocks them) and blocks obvious secrets in content.
 import fs from 'node:fs';
 import path from 'node:path';
-import { readInput, loadConfig, block, ask, run } from './lib.mjs';
+import { readInput, toolArgs, projectRoot, filePathOf, loadConfig, block, ask, run } from './lib.mjs';
 
 const SECRET_PATTERNS = [
   ['AWS access key', /\bAKIA[0-9A-Z]{16}\b/],
@@ -22,11 +22,11 @@ function matchesLocalOnly(rel, raw) {
 
 run(() => {
   const input = readInput();
-  const ti = input.tool_input || {};
-  const file = ti.file_path || ti.notebook_path;
-  if (!file) process.exit(0);
+  const ti = toolArgs(input);
+  const file = filePathOf(ti);
+  if (!file) return;
   const cfg = loadConfig();
-  const root = process.env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
+  const root = projectRoot(input);
   const abs = path.resolve(input.cwd || root, file);
   const real = (p) => { try { return fs.realpathSync(p); } catch { return p; } };
   // Judge both the path as written and where it really points (a symlink notes.txt -> .env), compared case-insensitively.
@@ -36,11 +36,11 @@ run(() => {
   const guard = (message) => (cfg.secretsAccess === 'deny' ? block(message) : ask(message));
   for (const rel of rels.filter((r) => !r.startsWith('..'))) {
     const base = path.posix.basename(rel);
-    if (/^\.env(\..+)?$/.test(base) && !/\.(example|sample|template|dist)$/.test(base)) guard(`${rel} holds secrets. Approve only if Claude should edit it.`);
-    if ((cfg.localOnly || []).some((p) => matchesLocalOnly(rel, p))) guard(`${rel} is a local-only path (git-ignored, may hold credentials or dumps). Approve only if Claude should edit it.`);
+    if (/^\.env(\..+)?$/.test(base) && !/\.(example|sample|template|dist)$/.test(base)) guard(`${rel} holds secrets. Approve only if the agent should edit it.`);
+    if ((cfg.localOnly || []).some((p) => matchesLocalOnly(rel, p))) guard(`${rel} is a local-only path (git-ignored, may hold credentials or dumps). Approve only if the agent should edit it.`);
   }
 
-  const texts = [ti.content, ti.new_string, ti.new_source, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : [])].filter((t) => typeof t === 'string');
+  const texts = [ti.content, ti.new_string, ti.new_source, ti.Content, ti.Replacement, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : [])].filter((t) => typeof t === 'string');
   for (const text of texts) {
     for (const [name, re] of SECRET_PATTERNS) {
       if (re.test(text)) block(`content looks like it contains a secret (${name}). Use an environment variable or the project's secret store instead.`);

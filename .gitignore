@@ -16,3 +16,6 @@ Thumbs.db
 /.codex/rules
 /.codex/skills
 /.codex/agents
+
+# claude-template (generated)
+/.agents/hooks.json

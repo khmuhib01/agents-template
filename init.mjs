@@ -43,6 +43,7 @@ import { scaffold } from './lib/scaffold.mjs';
 import { commandProblems, dockerProblems } from './lib/validate.mjs';
 import { routingProblems } from './lib/routing-tasks.mjs';
 import { focusSkills, shipsWithSkill } from './lib/routing.mjs';
+import { convertRuleToAntigravity, convertAgentToAntigravity, buildAntigravityHooksJson } from './lib/antigravity.mjs';
 
 // ---------------------------------------------------------------- context
 const toArr = (v) => (Array.isArray(v) ? v.filter((x) => x !== '') : v === '' || v === undefined ? [] : [v]);
@@ -155,6 +156,8 @@ function hooksConfig(cfg) {
   return {
     protectedBranches: [...new Set([b.production, b.integration].filter(Boolean).map(String))],
     blockAttribution: !cfg.commit_attribution,
+    protectSecrets: cfg.protect_secrets !== false,
+    denyHeavy: cfg.deny_heavy !== false,
     secretsAccess: secretsMode(cfg),
     protectedPush: protectedPushMode(cfg),
     localOnly: toArr(cfg.local_only).map(String),
@@ -450,26 +453,68 @@ function main() {
   }
   put(manifestPath, JSON.stringify(manifest, null, 2) + '\n');
 
-  // 3. mirrors for other agents: .agents/ (Antigravity/Gemini, Codex) and .codex/ (Codex), linked to .claude/
-  const mirrors = [];
-  if (cfg.agents_mirror !== false) mirrors.push('.agents'); // default ON
-  if (cfg.codex_mirror !== false) mirrors.push('.codex');   // default ON
+  // 3. mirrors for other agents:
+  //    .agents/ (Antigravity/Gemini): skills symlinked; rules, agents, and hooks.json generated in Antigravity's native format.
+  //    .codex/  (Codex): rules, skills, agents linked to .claude/.
+  const linkDir = (dir, n) => {
+    const link = path.join(TARGET, dir, n);
+    if (fs.existsSync(link)) return;
+    fs.mkdirSync(path.dirname(link), { recursive: true });
+    const real = path.join(TARGET, '.claude', n);
+    try {
+      fs.symlinkSync(process.platform === 'win32' ? real : path.join('..', '.claude', n), link, process.platform === 'win32' ? 'junction' : 'dir');
+    } catch (e) { console.warn(`⚠ could not create ${dir}/${n} link (${e.code}); set ${dir === '.codex' ? 'codex' : 'agents'}_mirror: false to skip it`); }
+  };
+  const writeIfChanged = (dst, text) => {
+    if (fs.existsSync(dst) && fs.readFileSync(dst, 'utf8') === text) return;
+    fs.mkdirSync(path.dirname(dst), { recursive: true });
+    fs.writeFileSync(dst, text);
+  };
+  const syncAntigravityDir = (sub, convert) => {
+    const srcDir = path.join(TARGET, '.claude', sub);
+    const dstDir = path.join(TARGET, '.agents', sub);
+    // Migrate legacy symlink (.agents/rules -> ../.claude/rules) to a real directory.
+    try {
+      if (fs.lstatSync(dstDir).isSymbolicLink()) {
+        try { fs.unlinkSync(dstDir); } catch { fs.rmdirSync(dstDir); }
+      }
+    } catch { /* does not exist */ }
+    if (!fs.existsSync(srcDir)) return;
+    fs.mkdirSync(dstDir, { recursive: true });
+    const srcFiles = fs.readdirSync(srcDir).filter((f) => f.endsWith('.md'));
+    const keep = new Set(srcFiles);
+    for (const f of srcFiles) {
+      const text = fs.readFileSync(path.join(srcDir, f), 'utf8');
+      writeIfChanged(path.join(dstDir, f), convert(f.replace(/\.md$/i, ''), text));
+    }
+    for (const f of fs.readdirSync(dstDir)) {
+      if (f.endsWith('.md') && !keep.has(f)) { try { fs.unlinkSync(path.join(dstDir, f)); } catch { /* ignore */ } }
+    }
+  };
+
   if (!DRY) {
-    for (const dir of mirrors) for (const n of ['rules', 'skills', 'agents']) {
-      const link = path.join(TARGET, dir, n);
-      if (fs.existsSync(link)) continue;
-      fs.mkdirSync(path.dirname(link), { recursive: true });
-      const real = path.join(TARGET, '.claude', n);
-      try {
-        fs.symlinkSync(process.platform === 'win32' ? real : path.join('..', '.claude', n), link, process.platform === 'win32' ? 'junction' : 'dir');
-      } catch (e) { console.warn(`⚠ could not create ${dir}/${n} link (${e.code}); set ${dir === '.codex' ? 'codex' : 'agents'}_mirror: false to skip it`); }
+    if (cfg.agents_mirror !== false) {
+      linkDir('.agents', 'skills');
+      syncAntigravityDir('rules', (_, text) => convertRuleToAntigravity(text));
+      syncAntigravityDir('agents', (name, text) => convertAgentToAntigravity(name, text));
+      const agyHooksPath = path.join(TARGET, '.agents', 'hooks.json');
+      const agyScripts = hookList.map((h) => h.script);
+      if (cfg.hooks !== false && agyScripts.length) {
+        writeIfChanged(agyHooksPath, JSON.stringify(buildAntigravityHooksJson(agyScripts, process.execPath), null, 2) + '\n');
+      } else if (fs.existsSync(agyHooksPath)) {
+        try { fs.unlinkSync(agyHooksPath); } catch { /* ignore */ }
+      }
+    }
+    if (cfg.codex_mirror !== false) {
+      for (const n of ['rules', 'skills', 'agents']) linkDir('.codex', n);
     }
   }
 
   // 3b. keep derived/backup folders out of git (mirrors are recreated by init from the committed config)
   if (!DRY) {
     const want = ['/.claude/.init-backup/'];
-    for (const dir of mirrors) want.push(`/${dir}/rules`, `/${dir}/skills`, `/${dir}/agents`);
+    if (cfg.agents_mirror !== false) want.push('/.agents/rules', '/.agents/skills', '/.agents/agents', '/.agents/hooks.json');
+    if (cfg.codex_mirror !== false) want.push('/.codex/rules', '/.codex/skills', '/.codex/agents');
     const gi = path.join(TARGET, '.gitignore');
     const cur = fs.existsSync(gi) ? fs.readFileSync(gi, 'utf8') : '';
     const add = want.filter((w) => !cur.split(/\r?\n/).some((l) => l.trim() === w));

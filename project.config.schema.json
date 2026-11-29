@@ -239,7 +239,7 @@
     },
     "agents_mirror": {
       "type": "boolean",
-      "description": ".agents/ links for Antigravity/Gemini and Codex."
+      "description": ".agents/ mirror for Antigravity/Gemini (skills linked; rules, agents, and hooks.json converted from .claude/)."
     },
     "codex_mirror": {
       "type": "boolean",
