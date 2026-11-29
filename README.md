@@ -12,22 +12,24 @@ The smallest valid config is `name`, `type`, `stack` and `branches.{working,prod
 
 ## What it saves, and what is not measured
 
-**Measured, and not flattering: on short read-only tasks the template costs more than no template.**
+**Measured, and not flattering: the template does not lower cost. On the tasks measured it costs about 17-21% more per run than no template.**
 
-`node bench-cost.mjs` (spends real money) runs the same 5 read-only prompts with `claude -p` on a small fixture project, once with no template and once with the generated setup, same model (sonnet) in both. Runs on 2026-11-20 (Claude Code 2.1.329, n=5 per arm after a warm-up, so treat the size as rough; the direction was the same for every task):
+`node bench-cost.mjs` (spends real money) runs the same read-only prompts with `claude -p` on a small fixture project, once with no template and once with the generated setup, same model (sonnet) in both. n=15 per arm for the default suite, n=12 for the heavy suite, Claude Code 2.1.x, so treat the size as rough; the direction was the same in every run set:
 
-| avg per run | no template | v1.10.0 | v1.11.0 (lean) |
+| avg per run | no template | with template | change |
 |---|---|---|---|
-| cost | $0.047 | $0.073 (+57%) | $0.060 (+37%) |
-| input tokens (summed over turns) | 123K | 148K (+20%) | 123K (+7%) |
+| v1.10.0, default suite (2026-11-20) | $0.047 | $0.073 | +57% |
+| v1.11.0, default suite (2026-11-20) | $0.047 | $0.060 | +37% |
+| v1.25.0, default suite (2026-11-29) | $0.0494 | $0.0583 | +18% |
+| v1.25.0, `--suite heavy` (2026-11-29) | $0.0448 | $0.0525 | +17% |
 
-The remaining gap is the template's always-loaded context (now about 3.2K tokens, was 4.7K), which is written to the prompt cache once at the start of every session (1.25x price) and then re-read each turn (0.1x). Measured per run: about 4K more cache-write tokens than no template, roughly $0.015. In a long session that is paid once, so it shrinks to a few percent of the session cost (rough arithmetic from the published price ratios, not measured here). On short tasks it is pure overhead: there was nothing for the template to save, and even the log and lockfile prompts did not trigger runaway reads in the baseline.
+(An earlier v1.25.0 run before the last trims gave +21%: $0.0486 vs $0.0586.) The heavy suite uses prompts that tempt a whole-file read of a big lockfile and log, which is where `guard-read` was expected to save. It did not: the baseline did not read those files whole either, because Claude Code's own Read tool already truncates large files. Turns were 8-11% lower with the template, input tokens about equal, output tokens about equal.
 
-v1.11.0 cut the always-loaded context by a third: `skills_mode` now defaults to `focused`, layout and project notes are no longer loaded twice, duplicated rules were merged, and the skill routing no longer lists skills that are not installed.
+The whole gap is the template's always-loaded context (about 3.0K tokens by `node bench.mjs`, was 4.7K in v1.10), which is written to the prompt cache once at the start of every session (1.25x price): about 2K more cache-write tokens than no template, roughly $0.009 per session. In a long session that is paid once and re-read cheaply (0.1x), so it should shrink to a few percent of the session cost (arithmetic from the published price ratios, not measured here). On short tasks it is pure overhead.
 
-`node bench.mjs` shows the static side only: the generated setup carries 16-20% less always-loaded context than a *worse version of itself* (all skills model-invocable, path-scoped rules always loaded). It does **not** compare against having no template, so do not read it as a saving.
+`node bench.mjs` shows the static side only: the generated setup carries 12-20% less always-loaded context than a *worse version of itself* (all skills model-invocable, path-scoped rules always loaded). It does **not** compare against having no template, so do not read it as a saving.
 
-What is **not** measured, and where a saving could still exist: `model_profile: economy` (cheaper models for agents; both arms above used the same model), long sessions with large files where `guard-read` / `deny_heavy` stop expensive reads, and the `/compact` nudge. If you want the template for cost, use `skills_mode: focused`, `model_profile: economy` and a `token_budget`, and measure on your own project with `bench-cost.mjs`. Its main value today is consistency and safety (hooks, rules, one config for three agents), not lower cost.
+What is **not** measured: `model_profile: economy` (cheaper models for agents; the benchmark forces the same main model in both arms, so it cannot show it), long multi-step sessions, and the `/compact` nudge. Use the template for consistency and safety (hooks, ask-first secrets, rules, one config for three agents), not for lower cost. If you want to lower cost, use `skills_mode: focused`, `model_profile: economy` and a `token_budget`, and measure on your own project with `bench-cost.mjs`.
 
 Also not verified yet: use by anyone other than the author. (The plugin install via `claude plugin install` was checked once on Linux with Claude Code 2.1.329: marketplace add, install, `/agents-template:agent-setup-scaffold` and a full init, 67 files generated.) `evals/run.mjs` (70 prompts, written by the author) guards skill-description quality offline; it does not measure how a real model triggers skills (`evals/live.mjs` does, and costs money).
 
