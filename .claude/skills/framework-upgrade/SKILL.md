@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: framework-upgrade
 description: "Use when upgrading a framework or major dependency (React, Next.js, Vue, Laravel, Python, Node, Expo, etc.)."
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: technical-debt
 description: "Use when asked to list, find, rank, or plan cleanup of tech debt (technical debt), duplication, fragile code, or outdated patterns. Not a bug or security review."
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: testing-best-practices
 description: "Use when writing or reviewing tests, fixing flaky tests, improving coverage, or testing APIs."
 ---

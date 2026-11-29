@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: test
 description: "Use when the user says /test or asks to run tests, lint, type checks, or the build."
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: technical-documentation
 description: "Use when writing or updating README files, setup guides, API docs, architecture docs, ADRs, or runbooks. Checks the implementation first."
 ---

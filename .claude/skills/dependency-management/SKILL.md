@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: dependency-management
 description: "Use when adding, upgrading, removing, or auditing packages (composer, npm, pip, etc.), resolving version conflicts, or checking vulnerabilities and licenses."
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: audit
 description: "Use when the user asks for an overall audit or health check of a codebase (architecture, security, performance, quality). Not for security-only work (security-audit) or single changes (code-review)."
 ---

@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: project-intelligence
 description: "Use when starting in an unfamiliar repo, or before substantial work on a codebase not yet explored: maps stack, architecture, commands, conventions, and risks."
 ---

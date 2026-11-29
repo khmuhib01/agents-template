@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: code-review
 description: "Use when the user says /code-review or asks to review changes, a diff, or a PR for bugs, security, performance, and regression risk."
 ---

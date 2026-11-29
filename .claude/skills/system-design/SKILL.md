@@ -1,4 +1,5 @@
 ---
+disable-model-invocation: true
 name: system-design
 description: "Use for architecture decisions: module boundaries, data flow, scalability, trade-offs between options, or 'how should I structure X'."
 ---
