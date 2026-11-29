@@ -400,6 +400,12 @@ function main() {
   // 1. core (generic, always overwritten from the template)
   // skills_mode: focused (default) installs only the skills routed for this type/stack; all installs every skill.
   const focused = cfg.skills_mode !== 'all';
+  // lean = focused, plus: the generic skills (core/skill-map.json "always") become manual-only (/name still works, but no description is loaded every session),
+  // and the rules whose text is already in .claude/CLAUDE.md or the skills are not installed.
+  const lean = cfg.skills_mode === 'lean';
+  const LEAN_RULES = new Set(['CODE-QUALITY.md', 'COMPLETION-REPORT.md', 'ARCHITECTURE.md', 'PROJECT-DOCS.md', 'COMMANDS-TESTING.md']);
+  const leanManual = new Set(lean ? JSON.parse(fs.readFileSync(path.join(HERE, 'core', 'skill-map.json'), 'utf8')).always : []);
+  const makeManual = (text) => (/^disable-model-invocation:/m.test(text) ? text : text.replace(/^---\r?\n/, (m) => m + 'disable-model-invocation: true' + (m.includes('\r') ? '\r\n' : '\n')));
   const profile = String(cfg.model_profile || 'balanced');
   const wanted = (rel) => !focused || ctx.routed_set.has(rel.split(path.sep)[0]);
   if (ctx.unmatched_stack.length) {
@@ -420,7 +426,9 @@ function main() {
     for (const f of walk(base)) {
       const rel = path.relative(base, f);
       if (sub === 'skills' && (!wanted(rel) || !shipsWithSkill(rel))) continue; // maintainer-only folders (evals/, examples/) are never installed
-      const buf = sub === 'agents' ? Buffer.from(applyModelProfile(rel.replace(/.md$/i, ''), fs.readFileSync(f, 'utf8'), profile)) : fs.readFileSync(f);
+      if (lean && sub === 'rules' && LEAN_RULES.has(rel)) continue;
+      let buf = sub === 'agents' ? Buffer.from(applyModelProfile(rel.replace(/.md$/i, ''), fs.readFileSync(f, 'utf8'), profile)) : fs.readFileSync(f);
+      if (sub === 'skills' && leanManual.has(rel.split(path.sep)[0]) && /SKILL\.md$/.test(rel)) buf = Buffer.from(makeManual(buf.toString('utf8')));
       put(path.join(TARGET, '.claude', sub, rel), buf);
     }
   }
@@ -457,7 +465,9 @@ function main() {
   for (const f of walk(tbase)) {
     const rel = path.relative(tbase, f);
     if (!ctx.branches.integration && needsIntegration.some((re) => re.test(rel))) continue;
-    put(path.join(TARGET, rel), render(fs.readFileSync(f, 'utf8'), ctx), true);
+    if (lean && /^\.claude[\\/]rules[\\/]/.test(rel) && LEAN_RULES.has(path.basename(rel))) continue;
+    const out = render(fs.readFileSync(f, 'utf8'), ctx);
+    put(path.join(TARGET, rel), lean && /^\.claude[\\/]skills[\\/]doc-sync[\\/]SKILL\.md$/.test(rel) ? makeManual(out) : out, true);
   }
   // 2b. manifest + settings (settings are merged, never replaced)
   const noIntegration = ['merge-to-dev', 'merge-to-main', 'ship'];
@@ -477,7 +487,7 @@ function main() {
 
   const manifestPath = path.join(TARGET, STATE, 'CONFIGURATION.MANIFEST.JSON');
   const manifest = {
-    name: cfg.name, generatedBy: 'claude-template', templateVersion: TEMPLATE_VERSION, skillsMode: focused ? 'focused' : 'all', type: cfg.type, stack: ctx.stack, branches: ctx.branches,
+    name: cfg.name, generatedBy: 'claude-template', templateVersion: TEMPLATE_VERSION, skillsMode: lean ? 'lean' : focused ? 'focused' : 'all', type: cfg.type, stack: ctx.stack, branches: ctx.branches,
     runInDocker: Boolean(cfg.run_in_docker), testCommand: ctx.test_cmd_full, skills: skillNames, agents: agentNames, hooks: hookList.map((h) => h.script), packages: ctx.packages.map((p) => p.path),
     managedPermissions: { deny: denyNow, ask: askNow, allow: allowNow },
   };
@@ -750,7 +760,7 @@ function main() {
       if (!fs.existsSync(f)) continue;
       const fm = frontmatter(f);
       const d = fm.match(/^description:\s*(.*)$/m);
-      return { manual: /^disable-model-invocation:\s*true/m.test(fm), chars: name.length + (d ? d[1].length : 0) };
+      return { manual: /^disable-model-invocation:\s*true/m.test(fm) || (lean && (leanManual.has(name) || name === 'doc-sync')), chars: name.length + (d ? d[1].length : 0) };
     }
     return { manual: true, chars: 0 };
   };

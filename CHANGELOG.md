@@ -2,6 +2,16 @@
 
 Generated from the version-tagged commits. Newest first. Bumping `VERSION` shows up as an upgrade (`old → new`) in projects that re-run `init.mjs`.
 
+## 1.26.0 - 2026-11-29
+
+Lean mode: the smallest always-loaded context.
+
+- New `skills_mode: lean`. It is `focused` plus two things: the generic skills (`audit`, `code-review`, `test`, `bug-investigation`, ... everything in `always` of `core/skill-map.json`, and `doc-sync`) are installed manual-only (`/name` still works, but their descriptions are no longer loaded every session), and five rules whose text is already in `.claude/CLAUDE.md` or the skills (`CODE-QUALITY`, `COMPLETION-REPORT`, `ARCHITECTURE`, `PROJECT-DOCS`, `COMMANDS-TESTING`) are not installed. `SECURITY`, `GIT-SHORTCUTS`, hooks, agents and the stack skills stay. Switching modes adds or removes the files (stale cleanup backs them up first). Default stays `focused`.
+- `node bench.mjs` laravel sample: focused 3038 -> lean 1919 tokens (-37%). Static estimate; see README for the measured cost.
+- Measured 2026-11-29 (`bench-cost.mjs --skills-mode lean --runs 3`, n=15 per arm): lean costs +11% per run vs no template ($0.0539 vs $0.0484), against +18% for focused in the same session; cache-write gap 1344 vs about 2300 tokens. Still not cheaper than no template.
+- `bench-cost.mjs --skills-mode lean` generates the template arm in lean mode for the real-cost A/B.
+- Trade-off: with the generic skills manual-only the model no longer picks them on its own; you or the project notes have to name them (`/audit`, `/code-review`).
+
 ## 1.25.0 - 2026-11-29
 
 Choose which agents a project gets.

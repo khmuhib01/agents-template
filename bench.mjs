@@ -14,6 +14,7 @@ import { fileURLToPath } from 'node:url';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SAMPLES = {
   'laravel (focused, default)': 'name: Laravel App\ntype: web\nstack: [laravel8, blade, mysql]\npackage_manager: composer\ntest_command: "php artisan test"\nbranches: {working: dev1, integration: develop, production: main}\n',
+  'laravel (skills_mode: lean)': 'name: Laravel App\ntype: web\nstack: [laravel8, blade, mysql]\npackage_manager: composer\ntest_command: "php artisan test"\nskills_mode: lean\nbranches: {working: dev1, integration: develop, production: main}\n',
   'expo mobile (focused, default)': 'name: Mobile\ntype: mobile\nstack: [expo, typescript]\npackage_manager: pnpm\ntest_command: "pnpm test"\nbranches: {working: feature/x, integration: "", production: main}\n',
   'python api (skills_mode: all)': 'name: Api\ntype: api\nstack: [python, fastapi, postgres]\npackage_manager: uv\ntest_command: pytest\nskills_mode: all\nbranches: {working: x, integration: develop, production: main}\n',
 };
