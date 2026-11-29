@@ -31,7 +31,7 @@ test_command: "php artisan test"
 local_only: [".env", "db_backups/", "*.sql"]
 branches: {working: dev1, integration: develop, production: main}
 `, has: ['.claude/skills/ship/SKILL.md', '.agents/skills', '.codex/skills/ship/SKILL.md', '.claude/.template-version'],
-    settings: (s) => s.permissions.deny.includes('Read(./**/vendor/**)') && s.permissions.ask.includes('Read(./**/*.sql)') && s.permissions.allow.some((a) => a.includes('docker compose exec app php artisan test')) },
+    settings: (s) => s.permissions.ask.includes('Read(./**/vendor/**)') && s.permissions.ask.includes('Read(./**/*.sql)') && s.permissions.allow.some((a) => a.includes('docker compose exec app php artisan test')) },
   'mobile-no-docker': { yml: `name: Mobile
 type: mobile
 stack: [expo, typescript]
@@ -40,7 +40,7 @@ run_in_docker: false
 test_command: "pnpm test"
 branches: {working: feature/x, integration: "", production: main}
 `, has: ['.claude/skills/react-native-development/SKILL.md'], hasNot: ['.claude/skills/ship', '.claude/skills/merge-to-dev'],
-    settings: (s) => s.permissions.deny.includes('Read(./**/node_modules/**)') && s.permissions.allow.includes('Bash(pnpm test:*)') },
+    settings: (s) => s.permissions.ask.includes('Read(./**/node_modules/**)') && s.permissions.allow.includes('Bash(pnpm test:*)') },
   'focused-skills': { yml: `name: Focused
 type: api
 stack: [python, fastapi, postgres]
@@ -573,7 +573,7 @@ console.log('\n[stack matrix]');
   }
   console.log(`  (${n} stack tokens checked)`);
   for (const [token, subs] of Object.entries(denyExpect)) {
-    const s = JSON.parse(fs.readFileSync(path.join(mdir, token, '.claude/settings.json'), 'utf8')).permissions.deny.join('\n');
+    const s = JSON.parse(fs.readFileSync(path.join(mdir, token, '.claude/settings.json'), 'utf8')).permissions.ask.join('\n');
     check(subs.every((x) => s.includes(x)), `stack "${token}" deny rules include ${subs.join(', ') || '(none)'}`);
     for (const x of denyAbsent[token] || []) check(!s.includes(x), `stack "${token}" does not deny ${x}`);
   }
@@ -1234,7 +1234,7 @@ check(isAsk(bashA('git commit -m x')) && isAsk(bashA('git push')), 'protected_pu
 spawnSync('git', ['symbolic-ref', 'HEAD', 'refs/heads/dev1'], { cwd: ga });
 check(bashA('git push --force origin main').status === 2 && bashA('git push --no-verify').status === 2 && bashA('git push --mirror').status === 2, 'protected_push: ask still blocks force-push, --no-verify and --mirror');
 check(isAsk(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: '.env', content: 'A=1' } })), 'secrets_access: ask (default) asks before writing .env');
-check(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: 'a.js', content: ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('') } }).status === 2, 'secrets_access: ask still blocks content that looks like a secret');
+check(hookA('guard-secrets', { tool_name: 'Write', tool_input: { file_path: 'a.js', content: ['AK', 'IA', 'ABCDEFGHIJKLMNOP'].join('') } }).stdout.includes('"permissionDecision":"ask"'), 'secrets_access: ask asks (does not refuse) when content looks like a secret');
 
 const sl = mk('guards-symlink');
 const outside = path.join(base, 'guards-outside'); fs.mkdirSync(outside, { recursive: true });
@@ -1514,7 +1514,7 @@ console.log('\n[antigravity mirror]');
   const hsAsk = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'write_to_file', args: { TargetFile: path.join(ag, '.env'), CodeContent: 'FOO=bar' } } });
   const hsDeny = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'replace_file_content', args: { TargetFile: path.join(ag, 'app.js'), ReplacementContent: 'const k = "AKIAIOSFODNN7EXAMPLE";' } } });
   check(hsAsk.status === 0 && hsAsk.json.decision === 'ask', 'guard-secrets (Antigravity): writing .env returns decision=ask');
-  check(hsDeny.status === 0 && hsDeny.json.decision === 'deny', 'guard-secrets (Antigravity): secret content returns decision=deny');
+  check(hsDeny.status === 0 && hsDeny.json.decision === 'ask', 'guard-secrets (Antigravity): secret content returns decision=ask');
 
   fs.mkdirSync(path.join(ag, 'vendor'), { recursive: true });
   fs.writeFileSync(path.join(ag, 'vendor/autoload.php'), '<?php\n');
@@ -1524,7 +1524,7 @@ console.log('\n[antigravity mirror]');
   const hrHeavy = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'vendor/autoload.php') } } });
   const hrOk = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'index.js') } } });
   check(hrEnv.status === 0 && hrEnv.json.decision === 'ask', 'guard-read (Antigravity): reading .env returns decision=ask');
-  check(hrHeavy.status === 0 && hrHeavy.json.decision === 'deny', 'guard-read (Antigravity): reading vendor/ returns decision=deny');
+  check(hrHeavy.status === 0 && hrHeavy.json.decision === 'ask', 'guard-read (Antigravity): reading vendor/ returns decision=ask');
   check(hrOk.status === 0 && hrOk.json.decision === 'allow', 'guard-read (Antigravity): normal file returns decision=allow');
 
   const gi = fs.readFileSync(path.join(ag, '.gitignore'), 'utf8');

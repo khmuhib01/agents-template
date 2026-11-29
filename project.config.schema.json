@@ -184,7 +184,7 @@
     },
     "deny_heavy": {
       "type": "boolean",
-      "description": "Deny Read on vendor/, node_modules/, dist/, logs, minified and map files."
+      "description": "Ask before Read on vendor/, node_modules/, dist/, logs, minified and map files (secrets_access: deny refuses instead)."
     },
     "allow_safe_commands": {
       "type": "boolean",

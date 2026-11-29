@@ -45,7 +45,8 @@ run(() => {
       }
     }
     if (cfg.denyHeavy !== false && rels.some((r) => !r.startsWith('..') && isHeavyPath(r))) {
-      block(`${path.relative(root, abs)} is inside a heavy/generated folder (denied to save context).`);
+      const msg = `${path.relative(root, abs)} is inside a heavy/generated folder (costs a lot of context). Approve only if the agent needs it.`;
+      if (cfg.secretsAccess === 'deny') block(msg); else ask(msg);
     }
   }
 

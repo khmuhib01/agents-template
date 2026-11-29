@@ -126,7 +126,8 @@ function permissionRules(cfg, ctx) {
     if (has('node', 'react', 'next', 'vue', 'nuxt', 'expo', 'nest', 'express', 'typescript') || ['npm', 'pnpm', 'yarn'].includes(pm)) heavy.push('Read(./**/node_modules/**)', 'Read(./**/dist/**)', 'Read(./**/build/**)', 'Read(./**/.next/**)');
     if (has('python', 'django', 'fastapi', 'flask') || ['pip', 'uv', 'poetry'].includes(pm)) heavy.push('Read(./**/.venv/**)', 'Read(./**/__pycache__/**)');
   }
-  return secretsMode(cfg) === 'deny' ? { deny: [...rules, ...heavy], ask: [] } : { deny: heavy, ask: rules };
+  // Default: nothing is forbidden outright. Secrets and heavy/generated folders prompt the user, who can approve; secrets_access: deny refuses them.
+  return secretsMode(cfg) === 'deny' ? { deny: [...rules, ...heavy], ask: [] } : { deny: [], ask: [...rules, ...heavy] };
 }
 
 // Safe read-only commands (and the test command) run without a permission prompt: fewer turns, fewer tokens.

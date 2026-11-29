@@ -43,7 +43,7 @@ run(() => {
   const texts = [ti.content, ti.new_string, ti.new_source, ti.Content, ti.Replacement, ti.CodeContent, ti.ReplacementContent, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : []), ...(Array.isArray(ti.ReplacementChunks) ? ti.ReplacementChunks.map((e) => e && e.ReplacementContent) : [])].filter((t) => typeof t === 'string');
   for (const text of texts) {
     for (const [name, re] of SECRET_PATTERNS) {
-      if (re.test(text)) block(`content looks like it contains a secret (${name}). Use an environment variable or the project's secret store instead.`);
+      if (re.test(text)) guard(`content looks like it contains a secret (${name}). Prefer an environment variable or the project's secret store; approve only if this is intended.`);
     }
   }
 }, { guard: true });
