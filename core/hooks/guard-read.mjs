@@ -1,4 +1,4 @@
-// PreToolUse(Read / read_file): stops whole-file reads of huge files and lockfiles (they burn context for little value).
+// PreToolUse(Read / view_file): stops whole-file reads of huge files and lockfiles (they burn context for little value).
 // A read with offset/limit/pages (or StartLine/EndLine/ByteOffset in Antigravity) is always allowed for size checks.
 // In Antigravity (which does not read .claude/settings.json), also enforces protect_secrets, local_only, and deny_heavy.
 import fs from 'node:fs';

@@ -37,7 +37,7 @@ Authoritative reference for generating and maintaining `.agents/` customizations
 | Rule type | Claude Code (`.claude/rules/`) | Antigravity (`.agents/rules/`) |
 |---|---|---|
 | Always-on | `always_on: true` or no frontmatter | `trigger: always_on` |
-| File-scoped (glob) | `paths:` YAML list (may contain `{a,b}`) | `trigger: glob` + single comma-separated `globs:` string (no braces) |
+| File-scoped (glob) | `paths:` YAML list (may contain `{a,b}`) | `trigger: glob` + one quoted, comma-separated `globs:` string (no braces) |
 | Model-decided | — | `trigger: model_decision` + `description:` |
 
 ### Conversion Rules (`convertRuleToAntigravity` in `lib/antigravity.mjs`)
@@ -54,7 +54,7 @@ Authoritative reference for generating and maintaining `.agents/` customizations
    - Emit `trigger: glob`.
    - **Expand all `{a,b}` brace groups** (Antigravity does not support brace expansion): `**/*.{test,spec}.*` → `**/*.test.*, **/*.spec.*`.
    - Prefix workspace-relative paths without leading `**/`, `/`, or `*` with `**/` (e.g., `src/**/*.ts` → `**/src/**/*.ts`).
-   - Emit a single comma-separated `globs:` line (not a YAML list).
+   - Emit a single **double-quoted**, comma-separated `globs:` string (not a YAML list). Antigravity requires quotes around patterns starting with `*`, otherwise YAML reads `*` as an alias and the rule is dropped.
 5. **Size limits:** Antigravity caps each rule file at **24 KB** and shares a **20,000-token** aggregate rules budget. Keep rules concise.
 
 ---
@@ -71,7 +71,7 @@ name: code-reviewer
 description: "..."
 subagent: true
 mainAgent: false
-tools: [read_file]
+tools: [view_file, find_by_name, list_dir, grep_search]
 ---
 ```
 
@@ -80,16 +80,20 @@ tools: [read_file]
 1. **Drop `model:` and `color:`** — Claude model aliases cause Antigravity to skip the entire agent file.
 2. **Always set `subagent: true` and `mainAgent: false`.**
 3. **Always set `tools:` as a YAML array** — in Antigravity, omitting `tools:` restricts the subagent to a small read-only default set (unlike Claude Code, where omitting `tools:` grants all tools).
-4. **Tool name mapping:**
+4. **Tool name mapping** (names from Antigravity's hooks/subagents docs; an unknown name in `tools:` can hang the subagent):
 
 | Claude Code `tools:` | Antigravity `tools:` |
 |---|---|
-| *(omitted — full access)* | `[read_file, edit_file, write_file, run_command, manage_task, search_web]` |
-| `Read`, `Glob`, `Grep` | `read_file` |
-| `Edit`, `MultiEdit`, `NotebookEdit` | `edit_file` |
-| `Write` | `write_file` |
+| *(omitted — full access)* | `view_file, grep_search, find_by_name, list_dir, replace_file_content, multi_replace_file_content, write_to_file, run_command, manage_task, search_web, read_url_content` |
+| `Read` | `view_file` |
+| `Glob` | `find_by_name`, `list_dir` |
+| `Grep` | `grep_search` |
+| `Edit`, `MultiEdit` | `replace_file_content`, `multi_replace_file_content` |
+| `NotebookEdit` | `replace_file_content` |
+| `Write` | `write_to_file` |
 | `Bash` | `run_command`, `manage_task` |
-| `WebSearch`, `WebFetch` | `search_web` |
+| `WebSearch` | `search_web` |
+| `WebFetch` | `read_url_content` |
 
 5. Deduplicate mapped tool names while preserving order. Keep the Markdown body as the system prompt.
 
@@ -114,13 +118,13 @@ Antigravity **does not read `.claude/settings.json`** (`permissions`, `hooks`, `
 - Top-level keys are named hooks (e.g., `"guard-bash"`, `"guard-secrets"`).
 - **Tool events (`PreToolUse`, `PostToolUse`) are grouped** with `matcher` (regex on tool name) and `hooks`:
   - `guard-bash` → `PreToolUse`, `matcher: "run_command"`
-  - `guard-secrets` → `PreToolUse`, `matcher: "edit_file|write_file"`
-  - `guard-read` → `PreToolUse`, `matcher: "read_file"`
-  - `format` → `PostToolUse`, `matcher: "edit_file|write_file"`
+  - `guard-secrets` → `PreToolUse`, `matcher: "replace_file_content|multi_replace_file_content|write_to_file"`
+  - `guard-read` → `PreToolUse`, `matcher: "view_file"`
+  - `format` → `PostToolUse`, same matcher as `guard-secrets`
 - **Non-tool events (`SessionStart`, `PreInvocation`, `PostInvocation`, `Stop`) are flat arrays** of handler objects (no `matcher` wrapper):
   - `context-nudge` → `PreInvocation`
   - `session-context` → `SessionStart`
-- **Working directory:** Hook commands execute with `cwd = .agents/`, so shared scripts are referenced as `"../.claude/hooks/<script>.mjs"`.
+- **Script paths:** Antigravity does not document the hook working directory, so `init.mjs` writes the **absolute** path of `.claude/hooks/<script>.mjs` (the file is git-ignored, so this is safe).
 - **CRITICAL — Always use `process.execPath`, never bare `node`:** Antigravity runs command hooks via non-login `sh -c` (or `cmd /c` on Windows), where version managers (`nvm`, `fnm`, `volta`) are **not** on `PATH`. Bare `node` fails with exit 127 (`node: not found`) and blocks every tool call! Passing `process.execPath` from `init.mjs` writes the exact resolved Node binary path into the git-ignored `.agents/hooks.json`.
 
 ### Dual-Schema Hook Contract (`core/hooks/lib.mjs`)
@@ -130,7 +134,7 @@ Every hook script in `core/hooks/` must support both protocols via `core/hooks/l
 | Aspect | Claude Code | Antigravity |
 |---|---|---|
 | Detection | `tool_input`, `session_id`, `transcript_path` (snake_case) | `toolCall`, `conversationId`, `transcriptPath`, `workspacePaths`, `hookEventName` (camelCase) |
-| Tool args | `input.tool_input` (`command`, `file_path`, `content`, `new_string`, `offset`/`limit`/`pages`) | `input.toolCall.args` (`CommandLine`, `Path`, `Content`, `Replacement`, `StartLine`/`EndLine`/`ByteOffset`) |
+| Tool args | `input.tool_input` (`command`, `file_path`, `content`, `new_string`, `offset`/`limit`/`pages`) | `input.toolCall.args` (`CommandLine`; `AbsolutePath` for `view_file`; `TargetFile` + `CodeContent`/`ReplacementContent`/`ReplacementChunks[]` for edits; `StartLine`/`EndLine`) |
 | Project root | `CLAUDE_PROJECT_DIR` or `input.cwd` | `input.workspacePaths[0]` or `input.cwd` |
 | Allow (`PreToolUse`) | empty stdout, exit `0` | `{"decision":"allow"}`, exit `0` |
 | Deny (`PreToolUse`) | message on stderr, exit `2` | `{"decision":"deny","reason":"..."}`, exit `0` |

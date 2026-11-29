@@ -11,6 +11,8 @@ Native Antigravity (`.agents/`) compatibility for rules, subagents, and lifecycl
 - Subagents converter: drops Claude-only `model:` / `color:`, adds `subagent: true` and `mainAgent: false`, and maps `tools:` to Antigravity native tool names (`read_file`, `edit_file`, `write_file`, `run_command`, `manage_task`, `search_web`).
 - `.agents/hooks.json` and dual-schema `core/hooks/`: the shared hook scripts (`guard-bash`, `guard-secrets`, `guard-read`, `format`, `context-nudge`, `session-context`) now detect Antigravity's camelCase payloads and return Antigravity JSON decisions (`allow`/`deny`/`ask`, `injectSteps`). `guard-read` also enforces `protect_secrets`, `local_only`, and `deny_heavy` in Antigravity since Antigravity does not read `.claude/settings.json`.
 - `.gitignore` now also ignores `/.agents/hooks.json`.
+- Fixed against Antigravity's official docs: tool names are now the real ones (`view_file`, `replace_file_content`, `write_to_file`, `grep_search`, ...), so the `hooks.json` matchers actually fire and subagent `tools:` lists no longer carry unknown names. Hook payload fields (`AbsolutePath`, `TargetFile`, `CodeContent`, `ReplacementContent`, `ReplacementChunks`) are read, `globs:` is quoted so YAML does not drop the rule, and hook scripts are referenced by absolute path.
+- `guard-bash` and `session-context` run git in the workspace path (not `.agents/`, where Antigravity starts hooks), so branch checks and the session git state are correct there.
 
 ## 1.23.2 - 2026-11-25
 

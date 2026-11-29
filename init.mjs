@@ -500,7 +500,7 @@ function main() {
       const agyHooksPath = path.join(TARGET, '.agents', 'hooks.json');
       const agyScripts = hookList.map((h) => h.script);
       if (cfg.hooks !== false && agyScripts.length) {
-        writeIfChanged(agyHooksPath, JSON.stringify(buildAntigravityHooksJson(agyScripts, process.execPath), null, 2) + '\n');
+        writeIfChanged(agyHooksPath, JSON.stringify(buildAntigravityHooksJson(agyScripts, process.execPath, path.join(TARGET, '.claude', 'hooks')), null, 2) + '\n');
       } else if (fs.existsSync(agyHooksPath)) {
         try { fs.unlinkSync(agyHooksPath); } catch { /* ignore */ }
       }

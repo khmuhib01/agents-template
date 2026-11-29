@@ -1476,7 +1476,7 @@ console.log('\n[antigravity mirror]');
   check(/^---\r?\ntrigger: always_on\r?\n---/.test(archRule), 'frontmatter-less template rule gets trigger: always_on');
   check(/^trigger: always_on$/m.test(cqRule) && !/^always_on:/m.test(cqRule), 'core rule converts always_on: true -> trigger: always_on');
   check(/^trigger: always_on$/m.test(customRule) && customRule.includes('# Custom Scope'), 'user-authored .claude/rules/*.md is also converted to .agents/rules/');
-  check(/^trigger: glob$/m.test(testRule) && /^globs: .*\*\*\/\*\.test\.\*.*\*\*\/\*\.spec\.\*.*\*\*\/tests\/\*\*/m.test(testRule) && !/^globs:.*[{}]/m.test(testRule), 'TESTING.md converts paths: to trigger: glob with expanded globs (no braces)');
+  check(/^trigger: glob$/m.test(testRule) && /^globs: ".*\*\*\/\*\.test\.\*.*\*\*\/\*\.spec\.\*.*\*\*\/tests\/\*\*/m.test(testRule) && !/^globs:.*[{}]/m.test(testRule), 'TESTING.md converts paths: to trigger: glob with expanded globs (no braces)');
 
   // Agents format
   const agFiles = fs.readdirSync(path.join(ag, '.agents/agents')).filter((f) => f.endsWith('.md'));
@@ -1489,16 +1489,16 @@ console.log('\n[antigravity mirror]');
   const reviewer = fs.readFileSync(path.join(ag, '.agents/agents/code-reviewer.md'), 'utf8');
   const dbg = fs.readFileSync(path.join(ag, '.agents/agents/debugger.md'), 'utf8');
   const devops = fs.readFileSync(path.join(ag, '.agents/agents/devops-engineer.md'), 'utf8');
-  check(/^tools: \[read_file\]$/m.test(reviewer), 'read-only agent maps Read/Glob/Grep -> [read_file]');
-  check(/^tools: \[read_file, run_command, manage_task\]$/m.test(dbg), 'debugger maps Read/Glob/Grep/Bash -> [read_file, run_command, manage_task]');
-  check(/^tools: \[read_file, edit_file, write_file, run_command, manage_task, search_web\]$/m.test(devops), 'agent without tools: gets full Antigravity tool set');
+  check(/^tools: \[view_file, find_by_name, list_dir, grep_search\]$/m.test(reviewer), 'read-only agent maps Read/Glob/Grep -> view_file, find_by_name, list_dir, grep_search');
+  check(/^tools: \[view_file, find_by_name, list_dir, grep_search, run_command, manage_task\]$/m.test(dbg), 'debugger maps Read/Glob/Grep/Bash to native tools');
+  check(/^tools: \[view_file, grep_search, find_by_name, list_dir, replace_file_content, multi_replace_file_content, write_to_file, run_command, manage_task, search_web, read_url_content\]$/m.test(devops), 'agent without tools: gets full Antigravity tool set');
 
   // .agents/hooks.json + dual-schema hook execution
   const hj = JSON.parse(fs.readFileSync(path.join(ag, '.agents/hooks.json'), 'utf8'));
   check(hj['guard-bash'].PreToolUse[0].matcher === 'run_command' && hj['guard-bash'].PreToolUse[0].hooks[0].command.includes(process.execPath), '.agents/hooks.json wires guard-bash to run_command with resolved node binary');
-  check(hj['guard-secrets'].PreToolUse[0].matcher === 'edit_file|write_file', '.agents/hooks.json wires guard-secrets to edit_file|write_file');
-  check(hj['guard-read'].PreToolUse[0].matcher === 'read_file', '.agents/hooks.json wires guard-read to read_file');
-  check(hj.format.PostToolUse[0].matcher === 'edit_file|write_file', '.agents/hooks.json wires format to PostToolUse edit_file|write_file');
+  check(hj['guard-secrets'].PreToolUse[0].matcher === 'replace_file_content|multi_replace_file_content|write_to_file', '.agents/hooks.json wires guard-secrets to the edit/write tools');
+  check(hj['guard-read'].PreToolUse[0].matcher === 'view_file', '.agents/hooks.json wires guard-read to view_file');
+  check(hj.format.PostToolUse[0].matcher === 'replace_file_content|multi_replace_file_content|write_to_file', '.agents/hooks.json wires format to PostToolUse edit/write tools');
   check(Array.isArray(hj['context-nudge'].PreInvocation) && !hj['context-nudge'].PreInvocation[0].matcher, '.agents/hooks.json wires context-nudge as flat PreInvocation array');
   check(Array.isArray(hj['session-context'].SessionStart) && !hj['session-context'].SessionStart[0].matcher, '.agents/hooks.json wires session-context as flat SessionStart array');
 
@@ -1511,8 +1511,8 @@ console.log('\n[antigravity mirror]');
   check(hbOk.status === 0 && hbOk.json.decision === 'allow', 'guard-bash (Antigravity): harmless command returns decision=allow');
   check(hbDeny.status === 0 && hbDeny.json.decision === 'deny', 'guard-bash (Antigravity): force-push returns decision=deny');
 
-  const hsAsk = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'write_file', args: { Path: path.join(ag, '.env'), Content: 'FOO=bar' } } });
-  const hsDeny = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'edit_file', args: { Path: path.join(ag, 'app.js'), Replacement: 'const k = "AKIAIOSFODNN7EXAMPLE";' } } });
+  const hsAsk = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'write_to_file', args: { TargetFile: path.join(ag, '.env'), CodeContent: 'FOO=bar' } } });
+  const hsDeny = runAgyHook('guard-secrets', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'replace_file_content', args: { TargetFile: path.join(ag, 'app.js'), ReplacementContent: 'const k = "AKIAIOSFODNN7EXAMPLE";' } } });
   check(hsAsk.status === 0 && hsAsk.json.decision === 'ask', 'guard-secrets (Antigravity): writing .env returns decision=ask');
   check(hsDeny.status === 0 && hsDeny.json.decision === 'deny', 'guard-secrets (Antigravity): secret content returns decision=deny');
 
@@ -1520,9 +1520,9 @@ console.log('\n[antigravity mirror]');
   fs.writeFileSync(path.join(ag, 'vendor/autoload.php'), '<?php\n');
   fs.writeFileSync(path.join(ag, '.env'), 'SECRET=1\n');
   fs.writeFileSync(path.join(ag, 'index.js'), 'console.log(1);\n');
-  const hrEnv = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'read_file', args: { Path: path.join(ag, '.env') } } });
-  const hrHeavy = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'read_file', args: { Path: path.join(ag, 'vendor/autoload.php') } } });
-  const hrOk = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'read_file', args: { Path: path.join(ag, 'index.js') } } });
+  const hrEnv = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, '.env') } } });
+  const hrHeavy = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'vendor/autoload.php') } } });
+  const hrOk = runAgyHook('guard-read', { hookEventName: 'PreToolUse', cwd: ag, workspacePaths: [ag], toolCall: { name: 'view_file', args: { AbsolutePath: path.join(ag, 'index.js') } } });
   check(hrEnv.status === 0 && hrEnv.json.decision === 'ask', 'guard-read (Antigravity): reading .env returns decision=ask');
   check(hrHeavy.status === 0 && hrHeavy.json.decision === 'deny', 'guard-read (Antigravity): reading vendor/ returns decision=deny');
   check(hrOk.status === 0 && hrOk.json.decision === 'allow', 'guard-read (Antigravity): normal file returns decision=allow');

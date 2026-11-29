@@ -1,11 +1,11 @@
 // SessionStart (startup|clear): gives the agent the branch, working-tree state and last commits up front,
 // so it does not spend a tool call on `git status` first. Opt-in (session_context: true); costs a few hundred tokens per session.
 import { spawnSync } from 'node:child_process';
-import { readInput, isAntigravity, run } from './lib.mjs';
+import { readInput, isAntigravity, workDir, run } from './lib.mjs';
 
 run(() => {
   const input = readInput();
-  const cwd = input.cwd || process.cwd();
+  const cwd = workDir(input);
   const git = (...args) => spawnSync('git', args, { cwd, encoding: 'utf8' });
   const st = git('status', '--short', '--branch');
   if (st.status !== 0) return; // not a git repository

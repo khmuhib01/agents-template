@@ -1,4 +1,4 @@
-// PostToolUse(Write|Edit|MultiEdit / edit_file|write_file): runs the project's format_command on the edited file.
+// PostToolUse(Write|Edit|MultiEdit / replace_file_content|write_to_file): runs the project's format_command on the edited file.
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';

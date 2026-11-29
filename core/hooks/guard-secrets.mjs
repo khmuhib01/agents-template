@@ -40,7 +40,7 @@ run(() => {
     if ((cfg.localOnly || []).some((p) => matchesLocalOnly(rel, p))) guard(`${rel} is a local-only path (git-ignored, may hold credentials or dumps). Approve only if the agent should edit it.`);
   }
 
-  const texts = [ti.content, ti.new_string, ti.new_source, ti.Content, ti.Replacement, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : [])].filter((t) => typeof t === 'string');
+  const texts = [ti.content, ti.new_string, ti.new_source, ti.Content, ti.Replacement, ti.CodeContent, ti.ReplacementContent, ...(Array.isArray(ti.edits) ? ti.edits.map((e) => e && e.new_string) : []), ...(Array.isArray(ti.ReplacementChunks) ? ti.ReplacementChunks.map((e) => e && e.ReplacementContent) : [])].filter((t) => typeof t === 'string');
   for (const text of texts) {
     for (const [name, re] of SECRET_PATTERNS) {
       if (re.test(text)) block(`content looks like it contains a secret (${name}). Use an environment variable or the project's secret store instead.`);

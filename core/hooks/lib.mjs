@@ -36,8 +36,13 @@ export function projectRoot(input) {
   return process.env.CLAUDE_PROJECT_DIR || (input && Array.isArray(input.workspacePaths) && input.workspacePaths[0]) || (input && input.cwd) || process.cwd();
 }
 
+// Directory to run git in. Antigravity hooks start in .agents/, so prefer its workspace path over process.cwd().
+export function workDir(input) {
+  return (input && (input.cwd || (Array.isArray(input.workspacePaths) && input.workspacePaths[0]))) || process.cwd();
+}
+
 export function filePathOf(args) {
-  return (args && (args.file_path || args.notebook_path || args.Path || args.path)) || '';
+  return (args && (args.file_path || args.notebook_path || args.AbsolutePath || args.TargetFile || args.Path || args.path)) || '';
 }
 
 export function commandOf(args) {
