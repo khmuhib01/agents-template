@@ -3,12 +3,8 @@ description: Completion Report Standard
 always_on: true
 ---
 
-# Completion Report Standard
+# Completion Report
 
-Keep it short; output tokens are the costly part. After finishing a task, report only:
+Short; output tokens are the costly part. Report only: what changed and why (key files, decisions); checks actually run with results, and what was not run; limitations and git actions, if any.
 
-- What changed and why (key files, decisions)
-- Checks actually run, with results; what was not run
-- Limitations/follow-ups and git actions, only if any
-
-**Testing guide (only for user-facing changes):** add 2–5 lines: where to go, what to do, what should happen, plus one edge case. Skip it for internal, backend-only or trivial changes; do not write "no user-facing journey".
+User-facing changes only: add a 2–5 line testing guide (where to go, what to do, expected result, one edge case). Skip it otherwise.

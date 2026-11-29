@@ -1,7 +1,5 @@
-# Documentation Rules — agents-template
+# Documentation — agents-template
 
-- Canonical tracked docs: `README.md`. Update them when setup, commands or behavior change.
-- Local-only paths, never commit or copy their secrets into tracked files: `.env`.
-- Do not create new doc files unless asked; prefer editing the existing ones.
-- Update docs at ship time (`/commit-push`, `/merge-to-dev`, `/ship`) via the `doc-sync` skill, not on every small edit. Plain `/commit` does not touch docs.
-- Documentation language: English.
+- Tracked docs: `README.md`; update them when setup, commands or behavior change, at ship time via `doc-sync` (`/commit-push`, `/merge-to-dev`, `/ship`), not on small edits.
+- Local-only, never commit or copy secrets from: `.env`.
+- Do not create new doc files unless asked. Language: English.
