@@ -1,6 +1,6 @@
 ---
 name: search-engineering
-description: "Use for search features: full-text search, relevance tuning, autocomplete, facets, typo tolerance, indexing pipelines, zero-downtime reindex, tenant/ACL filtering. Compares database search with search engines. No new infrastructure without approval."
+description: "Use for search features: full-text search, relevance tuning, autocomplete, facets, typo tolerance, indexing pipelines, zero-downtime reindex, tenant/ACL filtering. Compares database search with search engines."
 ---
 
 # Search engineering

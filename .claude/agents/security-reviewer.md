@@ -1,6 +1,6 @@
 ---
 name: security-reviewer
-description: "Use for changes touching auth, user input, file uploads, secrets, permissions, or dependencies, and for security reviews. Read-only; reports evidence-based findings."
+description: "Use for changes touching auth, user input, file uploads, secrets, permissions, or dependencies, and for security reviews."
 model: sonnet
 tools: Read, Glob, Grep
 ---

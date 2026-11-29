@@ -1,6 +1,6 @@
 ---
 name: debugger
-description: "Use to find the root cause of a failing test, error, stack trace, or regression, especially when logs or output are large. Returns a short diagnosis, not the raw output."
+description: "Use to find the root cause of a failing test, error, stack trace, or regression, especially when logs or output are large."
 model: sonnet
 tools: Read, Glob, Grep, Bash
 ---

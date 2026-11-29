@@ -1,6 +1,6 @@
 ---
 name: seo-technical
-description: "Use for technical SEO: crawlability and indexability, robots.txt, XML sitemaps, canonicals, noindex, status codes, redirects, SSR vs CSR indexing, internal linking, faceted URLs. Audit first. Detects framework and output mode. No ranking promises."
+description: "Use for technical SEO: crawlability and indexability, robots.txt, XML sitemaps, canonicals, noindex, status codes, redirects, SSR vs CSR indexing, internal linking, faceted URLs."
 ---
 
 # Technical SEO

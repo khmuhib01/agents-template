@@ -1,6 +1,6 @@
 ---
 name: production-readiness
-description: "Use before launching a feature or service: go/no-go review of security, performance, reliability, observability, backups, rollback, privacy and documentation, with evidence per item. Read-only review; never deploys or changes production."
+description: "Use before launching a feature or service: go/no-go review of security, performance, reliability, observability, backups, rollback, privacy and documentation, with evidence per item."
 ---
 
 # Production readiness review

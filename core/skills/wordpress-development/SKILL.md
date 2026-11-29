@@ -1,6 +1,6 @@
 ---
 name: wordpress-development
-description: "Use for WordPress themes, plugins, blocks, hooks, REST endpoints, WP_Query, WP-CLI and security (escaping, nonces, capabilities). Detects WordPress/PHP versions, theme type and plugins first. Never edits production or live databases."
+description: "Use for WordPress themes, plugins, blocks, hooks, REST endpoints, WP_Query, WP-CLI and security (escaping, nonces, capabilities)."
 ---
 
 # WordPress development

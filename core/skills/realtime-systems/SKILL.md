@@ -1,6 +1,6 @@
 ---
 name: realtime-systems
-description: "Use for real-time features: WebSockets, server-sent events, polling, live updates, presence, chat, collaborative features, reconnection, fan-out scaling. Detects the existing transport first. Server-side design; mobile client behavior in mobile-architecture."
+description: "Use for real-time features: WebSockets, server-sent events, polling, live updates, presence, chat, collaborative features, reconnection, fan-out scaling. Server-side design; mobile client behavior in mobile-architecture."
 ---
 
 # Real-time systems

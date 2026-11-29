@@ -1,6 +1,6 @@
 ---
 name: php-development
-description: "Use for plain or framework-agnostic PHP: modern syntax, Composer, PSR standards, types, error handling, PHPUnit/Pest, static analysis. Detects PHP version first. Laravel: laravel-best-practices; WordPress: wordpress-development."
+description: "Use for plain or framework-agnostic PHP: modern syntax, Composer, PSR standards, types, error handling, PHPUnit/Pest, static analysis. Laravel: laravel-best-practices; WordPress: wordpress-development."
 ---
 
 # PHP development

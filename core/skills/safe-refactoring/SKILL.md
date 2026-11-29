@@ -1,6 +1,6 @@
 ---
 name: safe-refactoring
-description: "Use when asked to refactor, clean up, restructure, rename, or split code without changing behavior. Establishes tests first and works in small verified steps."
+description: "Use when asked to refactor, clean up, restructure, rename, or split code without changing behavior."
 ---
 
 # Safe refactoring

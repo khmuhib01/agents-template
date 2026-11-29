@@ -1,6 +1,6 @@
 ---
 name: framework-upgrade
-description: "Use when upgrading a framework or major dependency (React, Next.js, Vue, Laravel, Python, Node, Expo, etc.). Reads the official upgrade guide for the exact versions, upgrades one major at a time, and verifies after each."
+description: "Use when upgrading a framework or major dependency (React, Next.js, Vue, Laravel, Python, Node, Expo, etc.)."
 ---
 
 # Framework and major-version upgrades

@@ -1,6 +1,6 @@
 ---
 name: product-discovery
-description: "Use when the request is an idea, problem or vague feature, before any PRD or code: clarify users, problem, scope, assumptions, success metrics, risks and non-goals. Asks questions; does not invent user research or data."
+description: "Use when the request is an idea, problem or vague feature, before any PRD or code: clarify users, problem, scope, assumptions, success metrics, risks and non-goals."
 ---
 
 # Product discovery

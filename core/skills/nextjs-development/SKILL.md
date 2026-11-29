@@ -1,6 +1,6 @@
 ---
 name: nextjs-development
-description: "Use for Next.js work: App Router or Pages Router, server/client components, routing, server actions, route handlers, caching, middleware, metadata, and build or deploy errors. Detects the installed Next.js version first."
+description: "Use for Next.js work: App Router or Pages Router, server/client components, routing, server actions, route handlers, caching, middleware, metadata, and build or deploy errors."
 ---
 
 # Next.js development

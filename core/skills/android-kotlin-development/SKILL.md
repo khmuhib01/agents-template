@@ -1,6 +1,6 @@
 ---
 name: android-kotlin-development
-description: "Use for native Android apps in Kotlin: Jetpack Compose, Material 3, ViewModel/Flow, Room, Hilt, WorkManager, Android Gradle/AGP builds, intents, permissions, Play release. Detects AGP, Kotlin, Compose and SDK levels first."
+description: "Use for native Android apps in Kotlin: Jetpack Compose, Material 3, ViewModel/Flow, Room, Hilt, WorkManager, Android Gradle/AGP builds, intents, permissions, Play release."
 ---
 
 # Android (Kotlin) development

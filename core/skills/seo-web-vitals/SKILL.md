@@ -1,6 +1,6 @@
 ---
 name: seo-web-vitals
-description: "Use for Core Web Vitals (LCP, INP, CLS): field vs lab measurement, diagnosing and fixing slow loading, interaction delay and layout shift, with framework patterns. Measures first. General slowness or profiling: performance-engineering."
+description: "Use for Core Web Vitals (LCP, INP, CLS): field vs lab measurement, diagnosing and fixing slow loading, interaction delay and layout shift, with framework patterns. General slowness or profiling: performance-engineering."
 ---
 
 # Core Web Vitals

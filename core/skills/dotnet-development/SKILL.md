@@ -1,6 +1,6 @@
 ---
 name: dotnet-development
-description: "Use for C#/.NET code: ASP.NET Core (minimal APIs, MVC), Entity Framework Core, dependency injection, async/await, nullable reference types, xUnit/NUnit and dotnet CLI. Detects target framework and solution layout first."
+description: "Use for C#/.NET code: ASP.NET Core (minimal APIs, MVC), Entity Framework Core, dependency injection, async/await, nullable reference types, xUnit/NUnit and dotnet CLI."
 ---
 
 # .NET development

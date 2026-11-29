@@ -1,6 +1,6 @@
 ---
 name: testing-best-practices
-description: "Use when writing or reviewing tests, fixing flaky tests, improving coverage, or testing APIs. Detects the installed framework (Pest, PHPUnit, Jest, Vitest, pytest, etc.) first."
+description: "Use when writing or reviewing tests, fixing flaky tests, improving coverage, or testing APIs."
 ---
 
 # Testing best practices: framework aware

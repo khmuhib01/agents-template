@@ -1,6 +1,6 @@
 ---
 name: mysql-engineering
-description: "Use for MySQL/MariaDB specifics: InnoDB schema, indexes, EXPLAIN, slow queries, online DDL on large tables, utf8mb4 and collations, locking and deadlocks. Detects the server version first."
+description: "Use for MySQL/MariaDB specifics: InnoDB schema, indexes, EXPLAIN, slow queries, online DDL on large tables, utf8mb4 and collations, locking and deadlocks."
 ---
 
 # MySQL / MariaDB engineering

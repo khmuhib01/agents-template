@@ -1,6 +1,6 @@
 ---
 name: seo-international-ecommerce
-description: "Use for international SEO (hreflang, locale URLs, language targeting), e-commerce indexing (catalog variants, categories, facets, stock status) and programmatic or template landing pages at scale. No ranking promises; avoid thin pages."
+description: "Use for international SEO (hreflang, locale URLs, language targeting), e-commerce indexing (catalog variants, categories, facets, stock status) and programmatic or template landing pages at scale."
 ---
 
 # International, e-commerce and programmatic SEO

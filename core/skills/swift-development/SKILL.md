@@ -1,6 +1,6 @@
 ---
 name: swift-development
-description: "Use for Swift code: iOS/macOS apps (SwiftUI, UIKit), SPM, Swift concurrency, SwiftData/Core Data, Keychain, push, Xcode builds, XCTest/Swift Testing, App Store builds. Detects Swift version and project type first."
+description: "Use for Swift code: iOS/macOS apps (SwiftUI, UIKit), SPM, Swift concurrency, SwiftData/Core Data, Keychain, push, Xcode builds, XCTest/Swift Testing, App Store builds."
 ---
 
 # Swift development

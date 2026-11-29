@@ -1,6 +1,6 @@
 ---
 name: python-development
-description: "Use for Python code: scripts, FastAPI, Django, Flask, typing, packaging (uv, poetry, pip), virtualenvs, pytest, async, and data processing. Detects the project's tooling and Python version first."
+description: "Use for Python code: scripts, FastAPI, Django, Flask, typing, packaging (uv, poetry, pip), virtualenvs, pytest, async, and data processing."
 ---
 
 # Python development

@@ -1,6 +1,6 @@
 ---
 name: infer-conventions
-description: "Use only on explicit request to inventory and document a repository's real coding, architecture, testing, and Git conventions on any stack. Never imposes a preferred framework or tool."
+description: "Use only on explicit request to inventory and document a repository's real coding, architecture, testing, and Git conventions on any stack."
 disable-model-invocation: true
 ---
 

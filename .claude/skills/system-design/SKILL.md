@@ -1,6 +1,6 @@
 ---
 name: system-design
-description: "Use for architecture decisions: module boundaries, data flow, scalability, trade-offs between options, or 'how should I structure X'. Compares options; does not implement."
+description: "Use for architecture decisions: module boundaries, data flow, scalability, trade-offs between options, or 'how should I structure X'."
 ---
 
 

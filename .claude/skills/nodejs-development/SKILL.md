@@ -1,6 +1,6 @@
 ---
 name: nodejs-development
-description: "Use for Node.js backends (Express, Fastify, NestJS, Hono): routes, middleware, validation, error handling, auth, config, jobs, and ORM use (Prisma, Drizzle, TypeORM, Sequelize). Detects the actual framework first."
+description: "Use for Node.js backends (Express, Fastify, NestJS, Hono): routes, middleware, validation, error handling, auth, config, jobs, and ORM use (Prisma, Drizzle, TypeORM, Sequelize)."
 ---
 
 # Node.js development
